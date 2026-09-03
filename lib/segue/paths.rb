@@ -15,6 +15,12 @@ module Segue
       end
     end
 
+    # Extracted cover art, named after a digest of the track path so the same
+    # file is only ever read once.
+    def artwork
+      File.join(home, "artwork").tap { |path| FileUtils.mkdir_p path }
+    end
+
     def preferences
       File.join(home, "preferences.yml")
     end

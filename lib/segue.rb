@@ -3,6 +3,7 @@
 require "curses"
 require "rainbow"
 require_relative "segue/version"
+require_relative "segue/artwork"
 require_relative "segue/duration"
 require_relative "segue/paths"
 require_relative "segue/track"

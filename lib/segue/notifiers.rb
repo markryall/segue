@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require "rainbow"
-require "shellwords"
+require_relative "artwork"
 require_relative "duration"
 require_relative "paths"
 require_relative "track"
@@ -32,7 +32,11 @@ module Segue
       track[:start_time] = Time.now
       @preferences[:started] = track[:start_time].to_i
       scrobbler&.now_playing(track[:artist], track[:title])
-      terminal_notify(message: notification_message(track), title: "Now Playing")
+      terminal_notify(
+        message: notification_message(track),
+        title: "Now Playing",
+        image: Segue::Artwork.for(track)
+      )
 
       File.open(@history, "a") { |file| file.puts history_line(track) }
     end
@@ -67,10 +71,12 @@ module Segue
       "#{time.strftime("%Y-%m-%d")} #{Segue::Duration.time_of_day(time)}"
     end
 
-    def terminal_notify(message:, title:)
+    def terminal_notify(message:, title:, image: nil)
       return if `which terminal-notifier`.empty?
 
-      `terminal-notifier -group segue -message #{Shellwords.escape(message)} -title #{Shellwords.escape(title)}`
+      arguments = ["-group", "segue", "-message", message, "-title", title]
+      arguments += ["-contentImage", image] if image
+      system("terminal-notifier", *arguments, out: File::NULL, err: File::NULL)
     end
 
     def scrobbler
