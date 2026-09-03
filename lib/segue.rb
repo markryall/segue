@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require "curses"
 require "rainbow"
 require_relative "segue/version"
 require_relative "segue/artwork"
@@ -11,11 +10,11 @@ require_relative "segue/player"
 require_relative "segue/player_controller"
 require_relative "segue/preferences"
 require_relative "segue/queue"
+require_relative "segue/screen"
 require_relative "segue/notifiers"
 require_relative "segue/scrobbler"
 
 module Segue
-  COLOURS = [0, 2, 5, 6, 8, 9, 11].freeze
   KEYS = { " " => :pause, "n" => :skip, "p" => :play, "s" => :stop }.freeze
   QUIT_KEY = "q"
 
@@ -73,41 +72,23 @@ module Segue
 
   def self.player
     # Start the controller before taking over the screen so that a failure to
-    # launch mpv is readable rather than swallowed by curses
+    # launch mpv is readable rather than swallowed by the panel
     player_controller = Segue::PlayerController.new
-    window = open_window
+    screen = Segue::Screen.new.start
 
+    # No sleep in here - waiting for a key is the wait, so a keypress is acted
+    # on when it happens rather than at the end of the next nap.
     loop do
-      render(window, player_controller.next)
+      screen.render(player_controller.next, artwork: player_controller.artwork)
 
-      key = window.getch.to_s
+      key = screen.key.to_s
       break if key == QUIT_KEY
 
       send(KEYS[key]) if KEYS.key?(key)
-      sleep 0.2
     end
   ensure
     player_controller&.cleanup
-    Curses.close_screen
-  end
-
-  def self.open_window
-    Curses.init_screen
-    Curses.start_color
-    Curses.curs_set(0)
-    Curses.noecho
-    COLOURS.each { |colour| Curses.init_pair(colour, colour, 0) }
-    Curses::Window.new(0, 0, 1, 2).tap { |window| window.nodelay = true }
-  end
-
-  def self.render(window, lines)
-    window.setpos(0, 0)
-    lines.each do |colour, text|
-      window.attron(Curses.color_pair(colour)) { window << text }
-      Curses.clrtoeol
-    end
-    (window.maxy - window.cury).times { window.deleteln }
-    window.refresh
+    screen&.finish
   end
 
   def self.remove(index)

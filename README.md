@@ -20,10 +20,11 @@ only where VLC happens to be installed in `/Applications`.
 
 `brew install mpv` (or your platform's equivalent) - segue looks for `mpv` on your `PATH`.
 
-`brew install ffmpeg` is required by the `queue` command for extracting tags to place in the queue.
+`brew install ffmpeg` is required by the `queue` command for extracting tags to place in the queue, and by
+the player for pulling album art out of a track.
 
 `brew install terminal-notifier` is optional depending on whether you want notifications when new tracks
-start.
+start. Notifications carry the album art where the track has any.
 
 This gem can be installed with `gem install segue`.
 
@@ -35,8 +36,10 @@ Running `segue` without any parameters will list the available subcommands.
 
 Run `segue player` in a shell session.
 
-This is the player daemon that controls two instances of mpv. It is an ncurses application which will take
-over the display in that terminal.
+This is the player daemon that controls two instances of mpv. It takes over the display in that terminal,
+drawing its panel with ANSI escapes rather than curses - which is what lets it show the album art beside the
+track, in any terminal that speaks the kitty graphics protocol (ghostty, kitty and wezterm all do). In a
+terminal that doesn't, or one too narrow to fit it, the art is simply left out.
 
 You can quit with 'q', pause with ' ', stop with 's', play (resume) with 'p' and skip with 'n'.
 

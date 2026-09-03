@@ -26,7 +26,6 @@ Gem::Specification.new do |spec|
   spec.executables = spec.files.grep(%r{\Aexe/}) { |f| File.basename(f) }
   spec.require_paths = ["lib"]
 
-  spec.add_dependency "curses"
   spec.add_dependency "rainbow"
   # No longer a default gem as of ruby 4.0 - the scrobbler parses last.fm's xml
   spec.add_dependency "rexml"

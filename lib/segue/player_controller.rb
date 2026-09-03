@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "artwork"
 require_relative "player"
 require_relative "duration"
 require_relative "track"
@@ -17,6 +18,8 @@ module Segue
       @queue = Segue::Queue.new
       @notifiers = Segue::Notifiers.new
       @track = nil
+      @artwork = nil
+      @showing_track = false
       @suspended = false
     end
 
@@ -40,6 +43,12 @@ module Segue
       @notifiers.track_suspended
       @player.fadeout
       @player.cleanup
+    end
+
+    # The cover belongs with the track lines, so it comes and goes with them -
+    # there is nothing to look at while the player sits paused or waiting.
+    def artwork
+      @showing_track ? @artwork : nil
     end
 
     private
@@ -93,9 +102,16 @@ module Segue
         return when_empty
       end
 
-      @notifiers.track_started(@track)
+      started
       @player.crossfade(@track[:path])
       when_playing_track(@player.remaining)
+    end
+
+    # Art is looked up here rather than on every frame, since finding it means
+    # reading the file.
+    def started
+      @artwork = Segue::Artwork.for(@track)
+      @notifiers.track_started(@track, @artwork)
     end
 
     def when_auto
@@ -103,7 +119,7 @@ module Segue
       @track = @queue.next
       return when_empty unless @track
 
-      @notifiers.track_started(@track)
+      started
       @player.play(@track[:path])
       when_playing_track(@track[:length])
     end
@@ -147,10 +163,6 @@ module Segue
       build
     end
 
-    def display_time(time)
-      Segue::Duration.time_of_day(time)
-    end
-
     # The playing track has already been dropped from the queue, so this is
     # what is still to come.
     def queued_summary
@@ -159,11 +171,12 @@ module Segue
     end
 
     def build(*extra)
+      @showing_track = !extra.empty?
       autoplay = @preferences[:autoplay] ? "+" : "-"
       crossfade = @preferences[:crossfade] ? "+" : "-"
       scrobble = @preferences[:scrobble] ? "+" : "-"
       [
-        [0, display_time(Time.now)],
+        [0, Segue::Duration.time_of_day(Time.now)],
         [0, "\n"],
         [0, @status],
         [0, "\n"],

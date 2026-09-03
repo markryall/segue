@@ -27,7 +27,7 @@ Metrics/AbcSize:
 # Player and PlayerController are cohesive - splitting them would only scatter
 # the state they share, and Segue itself is just the flat list of subcommands
 Metrics/ClassLength:
-  Max: 130
+  Max: 140
 
 Metrics/ModuleLength:
   Max: 130

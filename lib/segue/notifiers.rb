@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require "rainbow"
-require_relative "artwork"
 require_relative "duration"
 require_relative "paths"
 require_relative "track"
@@ -26,17 +25,13 @@ module Segue
       @preferences[:started] = track[:start_time].to_i
     end
 
-    def track_started(track)
+    def track_started(track, artwork = nil)
       return unless track
 
       track[:start_time] = Time.now
       @preferences[:started] = track[:start_time].to_i
       scrobbler&.now_playing(track[:artist], track[:title])
-      terminal_notify(
-        message: notification_message(track),
-        title: "Now Playing",
-        image: Segue::Artwork.for(track)
-      )
+      terminal_notify(message: notification_message(track), title: "Now Playing", image: artwork)
 
       File.open(@history, "a") { |file| file.puts history_line(track) }
     end
