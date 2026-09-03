@@ -3,6 +3,7 @@
 require "curses"
 require "rainbow"
 require_relative "segue/version"
+require_relative "segue/duration"
 require_relative "segue/paths"
 require_relative "segue/track"
 require_relative "segue/player"
@@ -53,16 +54,12 @@ module Segue
 
   def self.list_line(track, index, start_time)
     parts = [Rainbow(index.to_s).magenta]
-    parts << start_time.strftime("%I:%M:%S") if start_time
+    parts << Segue::Duration.time_of_day(start_time) if start_time
     parts << Rainbow(Segue::Track.title(track)).green
     parts += ["by", Rainbow(track[:artist]).yellow] if Segue::Track.present?(track[:artist])
     parts += ["from", Rainbow(track[:album]).cyan] if Segue::Track.present?(track[:album])
-    parts << list_duration(track[:length]) if track[:length]
+    parts << "(#{Segue::Duration.clock(track[:length])})" if track[:length]
     parts.join(" ")
-  end
-
-  def self.list_duration(seconds)
-    "(#{seconds / 60} minutes and #{seconds % 60} seconds)"
   end
 
   def self.pause

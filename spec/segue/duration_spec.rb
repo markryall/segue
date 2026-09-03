@@ -30,4 +30,18 @@ RSpec.describe Segue::Duration do
       expect(described_class.clock(nil)).to eq("00:00")
     end
   end
+
+  describe ".time_of_day" do
+    it "shows the time on a 24 hour clock" do
+      expect(described_class.time_of_day(Time.new(2026, 9, 3, 21, 14, 7))).to eq("21:14:07")
+    end
+
+    it "keeps morning times zero padded rather than dropping to a single digit" do
+      expect(described_class.time_of_day(Time.new(2026, 9, 3, 9, 5, 0))).to eq("09:05:00")
+    end
+
+    it "shows midnight as 00, not 12" do
+      expect(described_class.time_of_day(Time.new(2026, 9, 3, 0, 0, 0))).to eq("00:00:00")
+    end
+  end
 end

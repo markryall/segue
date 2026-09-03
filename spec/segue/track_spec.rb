@@ -33,17 +33,17 @@ RSpec.describe "Segue.list_line" do
 
   it "renders everything when all the tags are there" do
     expect(line(title: "Home", artist: "Chasing Luena", album: "Home", length: 241))
-      .to eq("0 Home by Chasing Luena from Home (4 minutes and 1 seconds)")
+      .to eq("0 Home by Chasing Luena from Home (04:01)")
   end
 
   it "leaves out the album when the file has none" do
     expect(line(title: "Sting", artist: "4ZZZ", album: nil, length: 6))
-      .to eq("0 Sting by 4ZZZ (0 minutes and 6 seconds)")
+      .to eq("0 Sting by 4ZZZ (00:06)")
   end
 
   it "leaves out the artist when the file has none" do
     expect(line(title: "Sting", artist: "", album: nil, length: 6))
-      .to eq("0 Sting (0 minutes and 6 seconds)")
+      .to eq("0 Sting (00:06)")
   end
 
   it "falls back to the filename when there is no title either" do

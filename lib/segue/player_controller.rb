@@ -148,7 +148,7 @@ module Segue
     end
 
     def display_time(time)
-      time.strftime("%I:%M:%S")
+      Segue::Duration.time_of_day(time)
     end
 
     # The playing track has already been dropped from the queue, so this is

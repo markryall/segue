@@ -2,6 +2,7 @@
 
 require "rainbow"
 require "shellwords"
+require_relative "duration"
 require_relative "paths"
 require_relative "track"
 require_relative "preferences"
@@ -55,17 +56,15 @@ module Segue
       parts = [display_time(track[:start_time]), Rainbow(Segue::Track.title(track)).green]
       parts += ["by", Rainbow(track[:artist]).yellow] if Segue::Track.present?(track[:artist])
       parts += ["from", Rainbow(track[:album]).cyan] if Segue::Track.present?(track[:album])
-      parts << "(#{duration(track[:length])})"
+      parts << "(#{Segue::Duration.clock(track[:length])})"
       parts.join(" ")
     end
 
-    def duration(seconds)
-      seconds = seconds.to_i
-      seconds > 60 ? "#{seconds / 60}m and #{seconds % 60}s" : "#{seconds}s"
-    end
-
+    # History is read back days later, so unlike the other places segue shows
+    # a time, each line carries the date as well - nothing about "09:15:00"
+    # says which day the track was played on.
     def display_time(time)
-      time.strftime("%I:%M:%S")
+      "#{time.strftime("%Y-%m-%d")} #{Segue::Duration.time_of_day(time)}"
     end
 
     def terminal_notify(message:, title:)
