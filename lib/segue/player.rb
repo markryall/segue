@@ -119,6 +119,12 @@ module Segue
         @executable,
         "--idle=yes",
         "--no-video",
+        # Defaults are tuned for a local file. A track arriving over a network
+        # needs something buffered ahead of it, and a stalled connection has to
+        # give up rather than hold the fade open.
+        "--cache=yes",
+        "--cache-secs=30",
+        "--network-timeout=10",
         "--no-terminal",
         "--volume=#{MAX_VOLUME}",
         "--input-ipc-server=#{socket_path}",

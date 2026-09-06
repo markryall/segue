@@ -43,10 +43,10 @@ RSpec.describe Segue::Library, :sandboxed do
   end
 
   it "resolves a key against the root" do
-    library.root = "/Volumes/LaCie/music"
+    library.root = "/Volumes/music"
     index("aphex/xtal.flac")
 
-    expect(library.search("xtal").first[:path]).to eq("/Volumes/LaCie/music/aphex/xtal.flac")
+    expect(library.search("xtal").first[:path]).to eq("/Volumes/music/aphex/xtal.flac")
   end
 
   it "replaces the tags of a track that is indexed again" do

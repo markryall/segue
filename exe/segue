@@ -27,6 +27,8 @@ when "play"
   Segue.play
 when "player"
   Segue.player
+when "remote"
+  Segue.remote(ARGV.shift)
 when "remove"
   Segue.remove(ARGV.shift)
 when "queue"
@@ -57,6 +59,7 @@ else
   puts "  play: resume after pause/stop"
   puts "  player: start the player"
   puts "  queue paths: queue folders or files containing music tracks"
+  puts "  remote url/off: play library tracks from a url instead of from local files"
   puts "  remove a: remove track from queue at index position a"
   puts "  scan path: index the tags of every track under a directory"
   puts "  search words: find indexed tracks by artist, album or title"

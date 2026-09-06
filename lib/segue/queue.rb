@@ -4,6 +4,7 @@ require "yaml"
 require "fileutils"
 require_relative "ffmpeg"
 require_relative "paths"
+require_relative "source"
 
 module Segue
   # The queue is a directory of yaml files named after the time they were
@@ -19,7 +20,7 @@ module Segue
 
       track = YAML.load_file(path)
       FileUtils.rm_f path
-      File.exist?(track[:path]) ? track : self.next
+      Segue::Source.available?(track) ? track : self.next
     end
 
     class << self
@@ -27,6 +28,13 @@ module Segue
       # the queue in the order tracks were added
       def entries
         Dir[File.join(Segue::Paths.queue, "*.yml")]
+      end
+
+      # What the next call to next will hand out, without handing it out - the
+      # prefetch needs to know what is coming without taking it off the queue.
+      def peek
+        path = entries.first
+        YAML.load_file(path) if path
       end
 
       def clear

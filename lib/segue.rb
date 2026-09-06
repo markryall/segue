@@ -13,6 +13,7 @@ require_relative "segue/library"
 require_relative "segue/preferences"
 require_relative "segue/queue"
 require_relative "segue/scanner"
+require_relative "segue/source"
 require_relative "segue/screen"
 require_relative "segue/notifiers"
 require_relative "segue/scrobbler"
@@ -20,6 +21,7 @@ require_relative "segue/scrobbler"
 module Segue
   KEYS = { " " => :pause, "n" => :skip, "p" => :play, "s" => :stop }.freeze
   QUIT_KEY = "q"
+  OFF = %w[off none local].freeze
 
   # Derived from KEYS so the help line in the player can't drift away from what
   # the loop actually dispatches.
@@ -94,6 +96,16 @@ module Segue
   ensure
     player_controller&.cleanup
     screen&.finish
+  end
+
+  # Where the collection is served from, for a library that is somewhere other
+  # than this machine. Tracks queued from a file rather than found in the
+  # library are unaffected - they are always played from where they sit.
+  def self.remote(value)
+    preferences = Segue::Preferences.new
+    preferences[:remote] = OFF.include?(value.to_s.downcase) ? nil : value if value
+    base = preferences[:remote]
+    puts base ? "playing the library from #{base}" : "playing the library from local files"
   end
 
   def self.remove(index)

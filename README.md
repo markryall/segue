@@ -75,6 +75,37 @@ usually `segue search` followed by one range.
 
 Tags come from the index rather than from the file, so this doesn't touch the drive the music is on.
 
+### Playing a collection that isn't on this machine
+
+The index keys every track by its path relative to the directory that was scanned, which is also how object
+stores hold them. Anything serving that same tree over http can be played from directly - mpv loads a url
+exactly as it loads a file, so the crossfade doesn't know the difference.
+
+[rclone](https://rclone.org) is the easiest way to put one in front of a collection. It speaks to most places
+music might be kept - Backblaze B2, Amazon S3 and the other S3 compatible stores, Google Drive, Dropbox, an
+sftp host, or a directory on another machine:
+
+    rclone serve http remote:collection --addr localhost:8080 --vfs-cache-mode full --vfs-cache-max-size 20G
+
+    segue remote http://localhost:8080
+
+`segue remote off` goes back to playing from local files, and `segue remote` on its own says which it is doing.
+
+Whatever serves the collection has to expose it under the same relative paths the index was built from:
+scanning a directory and serving that same directory is what makes a key like `Artist/Album/01 Track.flac`
+resolve at both ends. Scan while the collection is attached, play from the url once it isn't.
+
+Configuring a cache on that server is worth it. Crossfading opens the next track five seconds before the
+current one ends, which is not long to open a connection and buffer over it - so segue reads the start of the
+next track, and warms its album art, while the current one is still playing. A cache is what turns that into a
+track already sitting on local disk by the time the fade starts.
+
+Nothing in segue authenticates. `rclone serve` is expected to be listening on localhost, holding the
+credentials itself, which keeps them out of segue and out of the urls handed to mpv.
+
+Tracks queued from a path rather than from the index are always played from where they sit, so a remote
+collection and a one-off local file can share a queue.
+
 ### Adding tracks to the queue
 
 `segue queue folder_containing_audio_files audio_file.mp3` will place any number of audio files in the queue

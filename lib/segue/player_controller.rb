@@ -7,6 +7,8 @@ require_relative "track"
 require_relative "preferences"
 require_relative "queue"
 require_relative "notifiers"
+require_relative "prefetch"
+require_relative "source"
 
 module Segue
   class PlayerController
@@ -103,15 +105,22 @@ module Segue
       end
 
       started
-      @player.crossfade(@track[:path])
+      @player.crossfade(Segue::Source.location(@track))
       when_playing_track(@player.remaining)
     end
 
     # Art is looked up here rather than on every frame, since finding it means
-    # reading the file.
+    # reading the track.
+    #
+    # Warming what comes next is left to a thread: for a remote collection it
+    # is a download, and the panel has to keep redrawing and keys keep working
+    # while it happens. One at a time, so a slow warm-up can't pile threads up
+    # behind it - and the art of the next track is warmed with it, which is why
+    # only the first track of a session waits for its own.
     def started
       @artwork = Segue::Artwork.for(@track)
       @notifiers.track_started(@track, @artwork)
+      @prefetch = Segue::Prefetch.call(Segue::Queue.peek) unless @prefetch&.alive?
     end
 
     def when_auto
@@ -120,7 +129,7 @@ module Segue
       return when_empty unless @track
 
       started
-      @player.play(@track[:path])
+      @player.play(Segue::Source.location(@track))
       when_playing_track(@track[:length])
     end
 
