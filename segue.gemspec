@@ -27,6 +27,8 @@ Gem::Specification.new do |spec|
   spec.require_paths = ["lib"]
 
   spec.add_dependency "rainbow"
+  # The library index - a search has to be a query rather than a whole-file parse
   # No longer a default gem as of ruby 4.0 - the scrobbler parses last.fm's xml
   spec.add_dependency "rexml"
+  spec.add_dependency "sqlite3"
 end

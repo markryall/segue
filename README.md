@@ -43,6 +43,26 @@ terminal that doesn't, or one too narrow to fit it, the art is simply left out.
 
 You can quit with 'q', pause with ' ', stop with 's', play (resume) with 'p' and skip with 'n'.
 
+### Indexing a collection
+
+`segue scan /Volumes/music` walks a directory, reads the tags out of every audio file below it and records them
+in an index at `~/.segue/library.db`.
+
+The first run is slow, because reading tags means running ffmpeg over every file. Later runs only read the
+files whose size or modification time has changed, so a rescan of an unchanged collection takes seconds.
+
+Tracks are keyed by their path relative to the directory that was scanned, rather than by their absolute path
+- which is also how an object store holds them, so the index stays meaningful when the files themselves are
+somewhere other than the drive they were scanned from.
+
+An interrupted scan costs nothing: the index is updated in place as the walk proceeds, and tracks whose files
+have gone away are only dropped once a scan has finished walking.
+
+### Searching the index
+
+`segue search aphex sel` lists indexed tracks matching every word given, against artist, album, title and album
+artist. Words match on their start, so part of a name is enough.
+
 ### Adding tracks to the queue
 
 `segue queue folder_containing_audio_files audio_file.mp3` will place any number of audio files in the queue

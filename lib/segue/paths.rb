@@ -25,6 +25,12 @@ module Segue
       File.join(home, "preferences.yml")
     end
 
+    # The index of the whole collection, which outlives any one drive being
+    # plugged in - so it belongs beside the preferences rather than the queue.
+    def library
+      File.join(home, "library.db")
+    end
+
     def history
       File.join(home, "history")
     end

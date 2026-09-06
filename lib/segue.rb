@@ -8,8 +8,10 @@ require_relative "segue/paths"
 require_relative "segue/track"
 require_relative "segue/player"
 require_relative "segue/player_controller"
+require_relative "segue/library"
 require_relative "segue/preferences"
 require_relative "segue/queue"
+require_relative "segue/scanner"
 require_relative "segue/screen"
 require_relative "segue/notifiers"
 require_relative "segue/scrobbler"
@@ -102,6 +104,16 @@ module Segue
       else
         Dir.glob("#{path}/**/*.*").each { |child_path| Segue::Queue.add(child_path) }
       end
+    end
+  end
+
+  def self.scan(path)
+    Segue::Scanner.new.scan(path)
+  end
+
+  def self.search(terms)
+    Segue::Library.new.search(terms.join(" ")).each_with_index do |track, index|
+      puts list_line(track, index, nil)
     end
   end
 
