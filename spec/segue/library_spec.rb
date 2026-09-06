@@ -74,6 +74,46 @@ RSpec.describe Segue::Library, :sandboxed do
     expect(library.search("pulsewidth").length).to eq(1)
   end
 
+  describe "#fetch" do
+    it "returns tracks in the order the ids were asked for" do
+      index("a.flac", title: "one")
+      index("b.flac", title: "two")
+      index("c.flac", title: "three")
+
+      expect(library.fetch([3, 1, 2]).map { |track| track[:title] }).to eq(%w[three one two])
+    end
+
+    it "repeats a track that was asked for twice" do
+      index("a.flac", title: "one")
+
+      expect(library.fetch([1, 1]).map { |track| track[:title] }).to eq(%w[one one])
+    end
+
+    # a range is a blunt thing to type, so ids in it that match nothing are
+    # simply not there rather than an error
+    it "leaves out ids that match no track" do
+      index("a.flac", title: "one")
+
+      expect(library.fetch([1, 999]).map { |track| track[:title] }).to eq(%w[one])
+      expect(library.fetch([999])).to be_empty
+      expect(library.fetch([])).to be_empty
+    end
+  end
+
+  # an id that is on screen from an earlier search would otherwise queue a
+  # different track than the one it was printed for
+  it "does not hand a swept track's id to the next track indexed" do
+    index("a.flac", generation: 1)
+    index("gone.flac", generation: 1)
+    library.touch("a.flac", 2)
+    library.sweep(2)
+
+    index("new.flac", generation: 2)
+
+    expect(library.fetch([2])).to be_empty
+    expect(library.fetch([3]).first[:key]).to eq("new.flac")
+  end
+
   it "numbers each scan after the last, so two in the same second differ" do
     expect(library.next_generation).to eq(1)
     expect(library.next_generation).to eq(2)

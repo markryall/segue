@@ -21,7 +21,7 @@ module Segue
       CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
 
       CREATE TABLE IF NOT EXISTS tracks (
-        id INTEGER PRIMARY KEY,
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
         key TEXT NOT NULL UNIQUE,
         title TEXT, artist TEXT, album TEXT, albumartist TEXT,
         length INTEGER, number TEXT, date TEXT,
@@ -57,6 +57,8 @@ module Segue
         VALUES (new.id, new.title, new.artist, new.album, new.albumartist);
       END;
     SQL
+
+    LIMIT = 50
 
     UPSERT = <<~SQL
       INSERT INTO tracks (key, title, artist, album, albumartist, length, number, date, size, mtime, generation)
@@ -135,16 +137,30 @@ module Segue
       @db.close
     end
 
-    def search(text)
+    # One more than asked for, so the caller can say there is more to see
+    # without paying for a second query to count it.
+    def search(text, limit: LIMIT)
       terms = self.class.terms(text)
       return [] if terms.empty?
 
-      rows = @db.execute <<~SQL, [terms]
+      rows = @db.execute <<~SQL, [terms, limit + 1]
         SELECT tracks.* FROM search
         JOIN tracks ON tracks.id = search.rowid
-        WHERE search MATCH ? ORDER BY rank
+        WHERE search MATCH ? ORDER BY rank LIMIT ?
       SQL
       rows.map { |row| track(row) }
+    end
+
+    # Ids are given back in the order they were asked for, repeats and all -
+    # queueing the same track twice is a reasonable thing to want, and the
+    # order is the order it will play in.
+    def fetch(ids)
+      return [] if ids.empty?
+
+      wanted = ids.uniq
+      rows = @db.execute "SELECT * FROM tracks WHERE id IN (#{(["?"] * wanted.length).join(",")})", wanted
+      found = rows.to_h { |row| [row["id"], track(row)] }
+      ids.filter_map { |id| found[id] }
     end
 
     # fts5 reads punctuation as query syntax, so searching for "ok computer!"
@@ -158,6 +174,7 @@ module Segue
 
     def track(row)
       {
+        id: row["id"],
         key: row["key"],
         path: root ? File.join(root, row["key"]) : row["key"],
         title: row["title"],

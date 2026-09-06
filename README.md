@@ -63,6 +63,18 @@ have gone away are only dropped once a scan has finished walking.
 `segue search aphex sel` lists indexed tracks matching every word given, against artist, album, title and album
 artist. Words match on their start, so part of a name is enough.
 
+Each line begins with the track's library id, which is what `segue add` takes.
+
+### Queueing from the index
+
+`segue add 4f0 4f2` queues tracks by their library id, in the order the ids are given.
+
+Ids are written in base 36 to keep them short, and a run of them can be given as a range - `4f0-4f9`, or just
+`4f0-9`, since the end of a range only has to carry the digits that differ from its start. Queueing an album is
+usually `segue search` followed by one range.
+
+Tags come from the index rather than from the file, so this doesn't touch the drive the music is on.
+
 ### Adding tracks to the queue
 
 `segue queue folder_containing_audio_files audio_file.mp3` will place any number of audio files in the queue

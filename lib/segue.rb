@@ -4,6 +4,7 @@ require "rainbow"
 require_relative "segue/version"
 require_relative "segue/artwork"
 require_relative "segue/duration"
+require_relative "segue/ids"
 require_relative "segue/paths"
 require_relative "segue/track"
 require_relative "segue/player"
@@ -54,8 +55,10 @@ module Segue
     end
   end
 
-  def self.list_line(track, index, start_time)
-    parts = [Rainbow(index.to_s).magenta]
+  # The handle is whatever refers to this line elsewhere - a position in the
+  # queue when listing it, a library id when searching.
+  def self.list_line(track, handle, start_time)
+    parts = [Rainbow(handle.to_s).magenta]
     parts << Segue::Duration.time_of_day(start_time) if start_time
     parts << Rainbow(Segue::Track.title(track)).green
     parts += ["by", Rainbow(track[:artist]).yellow] if Segue::Track.present?(track[:artist])
@@ -112,9 +115,22 @@ module Segue
   end
 
   def self.search(terms)
-    Segue::Library.new.search(terms.join(" ")).each_with_index do |track, index|
-      puts list_line(track, index, nil)
-    end
+    limit = Segue::Library::LIMIT
+    tracks = Segue::Library.new.search(terms.join(" "))
+    tracks.take(limit).each { |track| puts list_line(track, Segue::Ids.label(track[:id]), nil) }
+    puts "more than #{limit} matches - add a word to narrow it down" if tracks.length > limit
+  end
+
+  # The library already holds the tags, so queueing from it is a copy rather
+  # than another run of ffmpeg over the file - which matters when the file is
+  # on a drive that is slow, or not plugged in at all.
+  def self.add(args)
+    ids = Segue::Ids.expand(args.join(" "))
+    tracks = Segue::Library.new.fetch(ids)
+    tracks.each { |track| Segue::Queue.enqueue(track.slice(:key, :path, :title, :artist, :album, :length)) }
+    missed = ids.uniq.length - tracks.map { |track| track[:id] }.uniq.length
+    puts "#{missed} of the ids given matched no track" if missed.positive?
+    list
   end
 
   def self.scrobble(value)
