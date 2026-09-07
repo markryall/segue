@@ -43,19 +43,36 @@ module Segue
       nil
     end
 
+    # ffmpeg prints the bytes a tag holds without saying what encoding they are
+    # in, and plenty of older files hold latin-1 - which matching a pattern
+    # against would raise rather than simply not match, taking a whole scan
+    # down with it. Every byte means something in latin-1, so reading a line as
+    # that always gives a string back, and gives the right one for the accented
+    # names that are most of what is not already utf-8.
+    #
+    # Per line rather than per file: one tag written in latin-1 sits happily
+    # beside others in utf-8, and reading those as latin-1 too would turn every
+    # accent in them into mojibake.
+    def self.decoded(line)
+      return line if line.valid_encoding?
+
+      line.dup.force_encoding(Encoding::ISO_8859_1).encode(Encoding::UTF_8)
+    end
+
     private
 
     def parse
       @meta = {}
       collecting = false
       `ffmpeg -i #{Shellwords.escape(@path)} 2>&1`.each_line do |line|
-        if line.chomp == "  Metadata:"
+        line = self.class.decoded line.chomp
+        if line == "  Metadata:"
           collecting = true
           next
         end
         next unless collecting
 
-        match = / *: */.match line.chomp
+        match = / *: */.match line
         add_meta match.pre_match.strip.downcase.to_sym, match.post_match.strip if match
       end
     end
