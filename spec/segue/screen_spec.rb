@@ -40,7 +40,7 @@ RSpec.describe Segue::Screen do
     it "puts each line on its own row at the same margin" do
       screen.render([[0, "one"], [0, "\n"], [0, "two"]])
 
-      expect(written).to include("one\e[K\e[2;2H\e[0mtwo")
+      expect(written).to include("one\e[96X\e[2;2H\e[0mtwo")
     end
 
     it "renders colour zero as a reset, since that was curses' default pair" do
@@ -58,7 +58,7 @@ RSpec.describe Segue::Screen do
     it "clears the rest of the screen so a shorter panel leaves nothing behind" do
       screen.render([[0, "short"]])
 
-      expect(written).to end_with("\e[0m\e[K\e[J")
+      expect(written).to end_with("\e[0m\e[94X\e[2;1H\e[J")
     end
 
     it "clips a line to the terminal rather than letting it wrap" do
@@ -127,6 +127,39 @@ RSpec.describe Segue::Screen do
 
       expect(written).to include("\e_Ga=d,d=i,i=1,q=2\e\\")
       expect(written).not_to include("a=T")
+    end
+
+    it "erases only as far as the text on a row, leaving the cells the art sits in alone" do
+      panel = screen
+      panel.render([[0, "playing"], [0, "\n"], [0, "queued"]], artwork: cover)
+      output.truncate(output.rewind)
+      panel.render([[0, "playing"], [0, "\n"], [0, "queued"]], artwork: cover)
+
+      expect(written).not_to include("\e[K")
+    end
+
+    it "clears from under the art rather than through it" do
+      panel = screen
+      panel.render([[0, "playing"]], artwork: cover)
+      output.truncate(output.rewind)
+      panel.render([[0, "playing"]], artwork: cover)
+
+      expect(written).to include("\e[10;1H\e[J")
+    end
+
+    it "wipes the screen on the frame that sends the art, since the text has moved over" do
+      screen.render([[0, "playing"]], artwork: cover)
+
+      expect(written).to start_with("\e[2J")
+    end
+
+    it "leaves the screen alone on a frame that sends no art" do
+      panel = screen
+      panel.render([[0, "playing"]], artwork: cover)
+      output.truncate(output.rewind)
+      panel.render([[0, "playing"]], artwork: cover)
+
+      expect(written).not_to include("\e[2J")
     end
 
     it "leaves the art out of a terminal too narrow to hold it" do
