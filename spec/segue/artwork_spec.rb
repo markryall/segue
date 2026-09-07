@@ -11,11 +11,25 @@ RSpec.describe Segue::Artwork, :sandboxed do
 
   # Real files rather than stand-ins, since finding art means running ffmpeg
   # over it - a fixture full of "not an image" would only prove ffmpeg says no.
-  def image(name, directory: @album)
+  def image(name, directory: @album, size: "16x16")
     File.join(directory, name).tap do |file|
-      system("ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=red:s=16x16",
+      system("ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=red:s=#{size}",
              "-frames:v", "1", file, out: File::NULL, err: File::NULL)
     end
+  end
+
+  # Random bytes rather than a flat colour, because a png of one colour stays
+  # small however large its dimensions - and what is wanted here is a file over
+  # MAX_BYTES, which is the only thing that marks art as needing replacing.
+  def noise(file, size: "1600x1600")
+    system("ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", size,
+           "-i", "/dev/urandom", "-frames:v", "1", file, out: File::NULL, err: File::NULL)
+    file
+  end
+
+  def dimensions(file)
+    arguments = ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height"]
+    IO.popen(["ffprobe", *arguments, "-of", "csv=p=0", file], &:read).strip
   end
 
   def track(name = "track.mp3", art: nil)
@@ -73,6 +87,59 @@ RSpec.describe Segue::Artwork, :sandboxed do
       paths = ["one.mp3", "two.mp3"].map { |name| described_class.cache_path(path(name)) }
 
       expect(paths.uniq.length).to eq(2)
+    end
+
+    # A gatefold scan runs to thousands of pixels and tens of megabytes, none
+    # of which a panel a few hundred pixels wide has any use for.
+    it "brings art larger than anything it is drawn on down to size" do
+      queued = track("track.mp3", art: image("embedded.jpg", size: "1200x1200"))
+
+      expect(dimensions(described_class.for(queued))).to eq("600,600")
+    end
+
+    it "leaves the shape of art it brings down alone" do
+      queued = track("track.mp3", art: image("embedded.jpg", size: "1200x600"))
+
+      expect(dimensions(described_class.for(queued))).to eq("600,300")
+    end
+
+    it "does not stretch art that is already smaller" do
+      queued = track("track.mp3", art: image("embedded.jpg"))
+
+      expect(dimensions(described_class.for(queued))).to eq("16,16")
+    end
+
+    it "replaces art it cached before art was bounded" do
+      queued = track
+      noise described_class.cache_path(queued[:path])
+
+      expect(dimensions(described_class.for(queued))).to eq("600,600")
+    end
+  end
+
+  describe ".bounded" do
+    # Scaling the cached png rather than the track it came from is what lets
+    # art warmed before a drive was detached be brought down to size after.
+    it "brings cached art down with nothing but the cached art" do
+      cached = described_class.cache_path(path("gone.mp3"))
+      noise cached
+
+      expect(dimensions(described_class.bounded(cached))).to eq("600,600")
+    end
+
+    it "keeps oversized art it cannot bring down at all" do
+      cached = described_class.cache_path(path("track.mp3"))
+      File.binwrite cached, "\0" * (described_class::MAX_BYTES + 1)
+
+      expect(described_class.bounded(cached)).to eq(cached)
+    end
+
+    it "leaves art it cannot bring down as it found it" do
+      cached = described_class.cache_path(path("track.mp3"))
+      File.binwrite cached, "\0" * (described_class::MAX_BYTES + 1)
+      described_class.bounded cached
+
+      expect(File.size(cached)).to eq(described_class::MAX_BYTES + 1)
     end
   end
 

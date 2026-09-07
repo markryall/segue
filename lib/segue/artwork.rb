@@ -16,6 +16,21 @@ module Segue
     SIBLINGS = %w[cover front folder album albumart].freeze
     EXTENSIONS = %w[jpg jpeg png webp].freeze
 
+    # The panel draws art a few hundred pixels across and a notification shows
+    # it smaller still, so none of what a gatefold scan or a 4000 square cover
+    # holds ever reaches a screen - and keeping it is not free: one such cover
+    # ran to 33MB against the 450KB a bounded one takes.
+    BOUND = 600
+
+    # min() rather than the box on its own, so the long edge is brought down to
+    # BOUND without art that is already smaller being stretched up to it.
+    SCALE = "scale='min(#{BOUND},iw)':'min(#{BOUND},ih)':force_original_aspect_ratio=decrease".freeze
+
+    # Art extracted before it was bounded is replaced the next time it is asked
+    # for. This is twice what a bounded png can hold even at sixteen bits a
+    # channel, so a replacement can never be made twice.
+    MAX_BYTES = 4 * 1024 * 1024
+
     module_function
 
     # Whatever it started as, what comes out is a PNG in the cache, because
@@ -38,7 +53,28 @@ module Segue
 
     def cached(name)
       file = cache_path(name)
-      file if File.file?(file)
+      return nil unless File.file?(file)
+
+      oversized?(file) ? bounded(file) : file
+    end
+
+    def oversized?(file)
+      File.size(file) > MAX_BYTES
+    end
+
+    # Scaled from the cached png rather than from the track it came out of, so
+    # art warmed before a drive was detached - which is the whole reason for
+    # warming a cache - can still be brought down to size afterwards. Whatever
+    # goes wrong here, the oversized file is better than no art at all.
+    def bounded(file)
+      scratch = scratch_path(file)
+      system(
+        "ffmpeg", "-v", "error", "-y", "-i", file, "-vf", SCALE, scratch,
+        out: File::NULL, err: File::NULL
+      )
+      return file unless File.size?(scratch)
+
+      moved(scratch, file)
     end
 
     # ffmpeg treats cover art as a video stream, so this is one command for
@@ -54,17 +90,21 @@ module Segue
       return nil unless from
 
       file = cache_path(name)
-      # ffmpeg picks the output format from the extension, so whatever makes
-      # this name unique has to go in front of it rather than after
-      scratch = "#{file.delete_suffix(".png")}-#{Process.pid}-#{Thread.current.object_id}.png"
+      scratch = scratch_path(file)
       system(
-        "ffmpeg", "-v", "error", "-y", "-i", from, "-an", "-frames:v", "1", scratch,
+        "ffmpeg", "-v", "error", "-y", "-i", from, "-an", "-frames:v", "1", "-vf", SCALE, scratch,
         out: File::NULL, err: File::NULL
       )
       return moved(scratch, file) if File.size?(scratch)
 
       FileUtils.rm_f scratch
       nil
+    end
+
+    # ffmpeg picks the output format from the extension, so whatever makes this
+    # name unique has to go in front of it rather than after.
+    def scratch_path(file)
+      "#{file.delete_suffix(".png")}-#{Process.pid}-#{Thread.current.object_id}.png"
     end
 
     def moved(scratch, file)
