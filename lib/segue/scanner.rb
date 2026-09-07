@@ -79,10 +79,18 @@ module Segue
     def audio_files(root)
       Enumerator.new do |yielder|
         Find.find(root) do |path|
-          Find.prune if path != root && File.basename(path).start_with?(".")
+          Find.prune if path != root && hidden?(File.basename(path))
           yielder << path if audio?(path)
         end
       end
+    end
+
+    # One leading dot is the convention that marks something hidden. More than
+    # one is a band being clever, and taking any leading dot for a hidden one
+    # pruned the whole of ...And You Will Know Us by the Trail of Dead out of
+    # the index without a word about it.
+    def hidden?(name)
+      name.start_with?(".") && !name.start_with?("..")
     end
 
     def audio?(path)

@@ -67,6 +67,22 @@ RSpec.describe Segue::Scanner, :sandboxed do
     expect(keys).to eq(["aphex/xtal.flac"])
   end
 
+  # Taking every leading dot for a hidden one lost a whole discography
+  it "indexes a directory whose name merely begins with dots" do
+    write "...And You Will Know Us by the Trail of Dead/relative ways.mp3"
+    scanner.scan(root)
+
+    expect(keys).to eq(["...And You Will Know Us by the Trail of Dead/relative ways.mp3"])
+  end
+
+  it "still leaves a dotted file alone" do
+    write "aphex/xtal.flac"
+    write "aphex/._xtal.flac"
+    scanner.scan(root)
+
+    expect(keys).to eq(["aphex/xtal.flac"])
+  end
+
   it "records the root so keys resolve back to files" do
     write "aphex/xtal.flac"
     scanner.scan(root)
