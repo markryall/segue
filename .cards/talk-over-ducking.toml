@@ -1,0 +1,17 @@
+name = "Talk-over ducking"
+status = "todo"
+description = """
+One key dips the music so you can talk over it, and the same key brings it back.
+
+## What it needs
+- A toggle key in the player: fade the playing deck down to a set level (e.g. 30%) over a short ramp, and back up again
+- The duck level and ramp time are preferences
+- The screen shows when it's ducked
+- Ducking survives a crossfade: if a transition happens while ducked, the incoming track comes up to the ducked level, not to full
+
+## Notes
+- It's mpv volume, the same mechanism the fades use. The fades need to ramp to a target level rather than assuming 0 or `MAX_VOLUME`"""
+created_at = "2026-12-20T05:39:33.449519Z"
+updated_at = "2026-12-20T05:39:33.449519Z"
+tags = ["audio"]
+priority = "medium"

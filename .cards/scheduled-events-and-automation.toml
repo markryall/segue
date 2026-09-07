@@ -1,0 +1,21 @@
+name = "Scheduled events and automation"
+status = "todo"
+description = """
+The player can run the show unattended, or keep a live show honest about fixed times.
+
+## What it needs
+- Events pinned to a time of day: "play the news sting at 9:00:00", "start the second hour's playlist at 10:00"
+- Hard fixed times (cut or fade whatever is playing) and soft ones (start after the current track ends)
+- Filling or trimming to hit a hard time: drop or add tracks from a pool so the playlist lands on it
+- An automatic mode (runs the running order) and a manual mode (waits for a key before each item)
+
+## Notes
+- Builds on the show clock, since it needs the same projection of when each item will start"""
+created_at = "2026-12-20T05:39:33.462334Z"
+updated_at = "2026-12-20T05:39:33.462334Z"
+tags = [
+    "automation",
+    "timing",
+]
+priority = "low"
+blocked_by = ["Show clock and backtiming"]

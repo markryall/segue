@@ -1,0 +1,21 @@
+name = "Cue points"
+status = "todo"
+description = """
+Tracks carry markers that say how they should be played on air, so a transition lands where it sounds right rather than a fixed five seconds before the file ends.
+
+## Markers
+- **cue in**: where playback starts (skips silence or a count-in)
+- **intro**: where the vocal comes in. The screen counts down to it so you can talk over the intro
+- **start next / segue point**: when the next track starts. This replaces the fixed `CROSSFADE_TRIGGER_SECONDS`
+- **outro**: where the ending starts, counted down the same way
+- **cue out**: where playback stops (trims trailing silence)
+
+## Notes
+- Store them in the library index against the track key, so they survive a rescan and work for remote playback
+- Silence detection at scan time (ffmpeg `silencedetect`) can fill in cue in, cue out and start next automatically. Hand-set values win over detected ones
+- Need a way to set them: CLI first (`segue cue <id> intro 0:14`), then marking them live from the player with a key
+- Expected start times in the playlist view should use start-next rather than the full length"""
+created_at = "2026-12-20T05:39:33.423886Z"
+updated_at = "2026-12-20T05:39:33.423886Z"
+tags = ["timing"]
+priority = "high"

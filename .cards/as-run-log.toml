@@ -1,0 +1,16 @@
+name = "As-run log"
+status = "todo"
+description = """
+A record of what actually went to air, for music reporting and royalties.
+
+## What it needs
+- Every item that played: start time, how long it actually played, artist, title, album, and the library id or path
+- Cut short, skipped and cart plays are recorded and marked as such
+- An export per show or date range (CSV), shaped for the usual music-reporting returns
+
+## Notes
+- `segue history` already records plays. Check whether this extends it or replaces it"""
+created_at = "2026-12-20T05:39:33.469215Z"
+updated_at = "2026-12-20T05:39:33.469215Z"
+tags = ["reporting"]
+priority = "low"

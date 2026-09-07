@@ -17,3 +17,5 @@
 
 # jj colocated repo state
 /.jj/
+.cards/.logs/
+.cards/.claims/

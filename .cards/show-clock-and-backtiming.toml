@@ -1,0 +1,22 @@
+name = "Show clock and backtiming"
+status = "todo"
+description = """
+Know where the show stands against the clock while it's running.
+
+## What it needs
+- A show has a target end time (or a set of hard times, e.g. the top of each hour)
+- The screen shows how far over or under the running order is against that target: "ends 9:02:14, 2:14 over"
+- A countdown to the next hard time
+- The projection updates as tracks are skipped, reordered or added
+
+## Notes
+- This is maths over the playlist's expected start times, so it builds on the playlist view
+- Cue points make it accurate. Until they land it uses full track lengths"""
+created_at = "2026-12-20T05:39:33.436610Z"
+updated_at = "2026-12-20T05:39:33.436610Z"
+tags = [
+    "timing",
+    "tui",
+]
+priority = "medium"
+blocked_by = ["Playlist view"]

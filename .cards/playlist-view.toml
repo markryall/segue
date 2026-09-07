@@ -1,0 +1,42 @@
+name = "Playlist view"
+status = "inprogress"
+owner = "claudia"
+description = '''
+The queue is a list of files to play next. For a show it needs to be a running order you can read at a glance while you're on air.
+
+## What it needs
+- The player screen shows the upcoming tracks, not only a count: position, title, artist, length, and the time each one is expected to start
+- The running total for what's left, and the time the playlist runs out
+- Reordering, removing and inserting from the player itself, without going to another shell for `segue swap`/`segue remove`
+- A cursor or selection on the list, so keys act on a track
+
+## Screen rework
+The current panel is a few lines of status above a key footer. A list with a cursor won't fit in it, so the player screen needs a real layout:
+- a now-playing area (with the art, as now)
+- the playlist pane, scrollable, and the main part of the screen
+- a status and key footer
+- room left for the panes that come later (cart wall, show clock)
+
+Keep drawing with plain ANSI escapes rather than curses, because the kitty-protocol art depends on it (see `lib/segue/screen.rb`). The screen should track pane geometry, so later panes slot in without each one hand-placing rows.
+
+## Notes
+- Expected start times come from the track lengths now. Once cue points exist they should come from those instead
+- The queue is a directory of yaml files keyed by timestamp. Reordering from the player has to keep the `segue list`/`segue add` CLI working against the same queue
+
+## Progress (2026-12-20)
+Done, in the first slice:
+- `Screen` draws named panes (`:top` beside the art, `:list` below it, `:footer` on the last row) into fixed regions. Every row is written or erased to its pane's width, so the `\e[J` clear (and its fight with the art) is gone
+- `Segue::Playlist`: header (count, total, end time), rows (position, start time, length, title, artist), cursor that follows its file rather than a position, scrolling, `j/k`/arrows to select, `J/K` to move, `x` to remove
+- Start times come from `PlayerController#next_start`/`#overlap`: counted from when the playing track hands over, with the crossfade taken off. There are no times while paused or stopped, or with autoplay off
+
+Still to do:
+- Insert from the player: a search prompt over the library that adds the result after the cursor. Needs a text-input mode in the key loop
+- Times while paused or stopped: show a projection as if play resumed now, or leave them out (currently left out)
+- The now-playing area is still the old panel. It could have a progress bar and the intro/outro countdowns once cue points land'''
+created_at = "2026-12-20T05:39:11.872871Z"
+updated_at = "2026-12-20T05:43:32.580289Z"
+tags = [
+    "playlist",
+    "tui",
+]
+priority = "high"

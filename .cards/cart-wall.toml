@@ -1,0 +1,22 @@
+name = "Cart wall"
+status = "todo"
+description = """
+A grid of short sounds (jingles, station IDs, stingers, beds) fired from a single key, played over whatever is on air.
+
+## What it needs
+- A cart set: a file mapping keys to audio files, with a label for each
+- A pane on the player screen showing the grid with its labels and which carts are playing
+- Pressing a key plays its cart immediately on its own player, without touching the two decks or the crossfade
+- Press again to stop. Optionally a cart can be set to loop (for a music bed)
+- Several cart sets you can switch between
+
+## Notes
+- A third mpv instance (or a small pool for overlapping carts), driven the same way as the decks in `lib/segue/player.rb`
+- Cart keys need their own mode or a modifier so they don't collide with the transport keys (space, s, p, n, q)"""
+created_at = "2026-12-20T05:39:33.443041Z"
+updated_at = "2026-12-20T05:39:33.443041Z"
+tags = [
+    "carts",
+    "tui",
+]
+priority = "medium"

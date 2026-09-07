@@ -1,0 +1,21 @@
+name = "Loudness normalisation"
+status = "todo"
+description = """
+Tracks from different eras and masters play at a consistent perceived loudness.
+
+## What it needs
+- Measure each track's integrated loudness (EBU R128 / LUFS) at scan time with ffmpeg's `ebur128` or `loudnorm` analysis, and store it in the library index
+- At playback, set each deck's gain so the track lands at a target loudness (e.g. -16 LUFS)
+- Fall back to ReplayGain tags where a file has them and hasn't been measured
+- A preference to turn it off
+
+## Notes
+- The scanner already runs ffmpeg over every file, but a loudness pass decodes the whole file, which is much slower than reading tags. It needs to be a separate, resumable pass (`segue scan --loudness`?) rather than slowing the tag scan
+- The gain has to combine with the fade and duck volumes rather than fight them. Probably mpv's `af` volume or `replaygain` options, so the fade keeps using the `volume` property"""
+created_at = "2026-12-20T05:39:33.455757Z"
+updated_at = "2026-12-20T05:39:33.455757Z"
+tags = [
+    "audio",
+    "library",
+]
+priority = "medium"
