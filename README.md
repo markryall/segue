@@ -43,6 +43,14 @@ terminal that doesn't, or one too narrow to fit it, the art is simply left out.
 
 You can quit with 'q', pause with ' ', stop with 's', play (resume) with 'p' and skip with 'n'.
 
+Below what's playing is the playlist: everything still queued, with each track's length and - while the player
+is going to carry on by itself - the time it's due to start, with crossfades taken off. The header sums it up
+with the total length and when the playlist runs out.
+
+Pick a track with 'j' and 'k' (or the arrow keys), move it up or down the running order with 'K' and 'J', and
+take it out with 'x'. The positions shown are the same ones `segue remove` and `segue swap` take, and changes
+made from another shell show up in the player straight away.
+
 ### Indexing a collection
 
 `segue scan /Volumes/music` walks a directory, reads the tags out of every audio file below it and records them

@@ -25,9 +25,11 @@ module Segue
     GAP = 2
     LEFT = 2
     POLL_SECONDS = 0.2
+    # Long enough for the rest of any escape sequence a key sends.
+    SEQUENCE = 8
     TOP = 1
-    # The image hangs below the last line of text, so this is the first row
-    # that is clear of it.
+    # The image hangs below the last line of the top pane, so this is the
+    # first row that is clear of it, and where the list starts.
     ART_BOTTOM = TOP + 1 + ART_ROWS
     # C=1 leaves the text cursor where it was, and q=2 stops the terminal
     # answering - an "OK" would arrive on stdin and be read as a keypress.
@@ -58,71 +60,92 @@ module Segue
     # The frame that sends art is the one frame that can wipe the screen, and it
     # has to: the text is about to be laid out around a picture that was not
     # there before, or spread back over where one has just gone.
-    def render(lines, artwork: nil)
+    #
+    # Panes arrive by name - :top beside the art, :list below it, :footer on
+    # the last row - and each is drawn into its own region, every row of it
+    # written or erased, so nothing a previous frame left behind survives.
+    def render(panes, artwork: nil)
       artwork = nil unless room_for_art?
       picture = art(artwork)
       wipe = picture.empty? ? "" : "\e[2J"
-      write wipe + frame(lines, artwork) + picture
+      drawn = regions(artwork).map { |name, region| pane(panes.fetch(name, []), *region) }
+      write wipe + drawn.join + picture
+    end
+
+    # How many rows the list pane has, so whatever fills it can scroll to fit.
+    def list_rows
+      regions(nil)[:list][1]
     end
 
     # The wait is the poll: a key lands the moment it is pressed rather than at
     # the end of a sleep, and a quiet fifth of a second costs nothing.
+    #
+    # An arrow key arrives as an escape sequence, all of it at once, so
+    # whatever follows an escape straight away belongs to the same key.
     def key
       return nil unless @input.wait_readable(POLL_SECONDS)
 
-      @input.getc
+      key = @input.getc
+      return key unless key == "\e" && @input.wait_readable(0)
+
+      key + @input.read_nonblock(SEQUENCE, exception: false).to_s
     rescue IO::WaitReadable, EOFError
       nil
     end
 
     private
 
-    # Lines are clipped rather than left to wrap, since a long title wrapping
-    # would shove everything below it down a row and, when there is art, run
-    # underneath the image.
-    def frame(lines, artwork)
-      row, text = laid_out(lines, text_width(artwork))
-      text + below(row, artwork)
+    # [first row, height, width] for each pane. The top pane is as tall as the
+    # art, so the list starts in the same place whether or not there is any.
+    def regions(artwork)
+      rows = size.first
+      top = [ART_BOTTOM - TOP, rows - TOP].min
+      {
+        top: [TOP, top, text_width(artwork)],
+        list: [ART_BOTTOM, [rows - ART_BOTTOM, 0].max, full_width],
+        footer: [rows, 1, full_width]
+      }
     end
 
-    # Hands back the row the panel ended on along with the escapes that draw
-    # it, since what goes under the panel depends on how far down it reached.
-    def laid_out(lines, width)
-      row = TOP
-      used = 0
-      frame = +cursor(row, LEFT)
+    # Lines are clipped rather than left to wrap, since a long title wrapping
+    # would shove everything below it down a row and, when there is art, run
+    # underneath the image. Lines past the bottom of the pane are dropped.
+    def pane(lines, first, height, width)
+      rows = rows_of(lines)
+      Array.new([height, 0].max) { |index| row(rows[index] || [], first + index, width) }.join
+    end
+
+    def rows_of(lines)
+      rows = [[]]
       lines.each do |colour, text|
         text.split("\n", -1).each_with_index do |part, index|
-          unless index.zero?
-            row += 1
-            frame << "#{erase(width - used)}#{cursor(row, LEFT)}"
-            used = 0
-          end
-          clipped = part[0, [width - used, 0].max].to_s
-          next if clipped.empty?
-
-          frame << colour(colour) << clipped
-          used += clipped.length
+          rows << [] unless index.zero?
+          rows.last << [colour, part] unless part.empty?
         end
       end
-      [row, "#{frame}\e[0m#{erase(width - used)}"]
+      rows
+    end
+
+    def row(parts, number, width)
+      used = 0
+      drawn = +cursor(number, LEFT)
+      parts.each do |colour, text|
+        clipped = text[0, [width - used, 0].max].to_s
+        next if clipped.empty?
+
+        drawn << colour(colour) << clipped
+        used += clipped.length
+      end
+      "#{drawn}\e[0m#{erase(width - used)}"
     end
 
     # Erasing a run of cells rather than the rest of the row, because a
     # terminal that keeps the image in the cells it covers - wezterm does -
     # loses the picture along with anything else cleared out of them. The art
     # is only sent when it changes, so once rubbed out it would never come
-    # back. This stops where the text stops.
+    # back. This stops where the pane stops.
     def erase(count)
       count.positive? ? "\e[#{count}X" : ""
-    end
-
-    # What a taller panel left behind is cleared from below the art rather
-    # than from the end of the text, since the image hangs past the last line
-    # and clearing to the end of the screen would cut through it.
-    def below(row, artwork)
-      floor = artwork ? [row + 1, ART_BOTTOM].max : row + 1
-      "#{cursor(floor, 1)}\e[J"
     end
 
     # Curses pair 0 was the default pair - white on black rather than black on
@@ -172,7 +195,11 @@ module Segue
     end
 
     def text_width(artwork)
-      artwork ? ART_COLUMN - LEFT - GAP : columns - LEFT + 1
+      artwork ? ART_COLUMN - LEFT - GAP : full_width
+    end
+
+    def full_width
+      columns - LEFT + 1
     end
 
     def room_for_art?

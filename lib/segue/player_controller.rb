@@ -41,6 +41,22 @@ module Segue
     end
     # rubocop:enable Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity
 
+    # When the head of the queue is due to start, for the playlist to count
+    # its times from: as the playing track hands over, or straight away when
+    # nothing is playing and the player will carry on by itself. Paused,
+    # stopped or told not to carry on, nothing is due.
+    def next_start(now = Time.now)
+      return if @suspended || !@preferences.continue?
+      return now unless @track && @player.playing?
+
+      now + [@player.remaining - overlap, 0].max
+    end
+
+    # How much of each track's ending the next one plays over.
+    def overlap
+      @preferences.crossfade? ? CROSSFADE_TRIGGER_SECONDS : 0
+    end
+
     def cleanup
       @notifiers.track_suspended
       @player.fadeout
@@ -172,13 +188,6 @@ module Segue
       build
     end
 
-    # The playing track has already been dropped from the queue, so this is
-    # what is still to come.
-    def queued_summary
-      count = Segue::Queue.length
-      "#{count} queued #{count == 1 ? "track" : "tracks"}"
-    end
-
     def build(*extra)
       @showing_track = !extra.empty?
       autoplay = @preferences[:autoplay] ? "+" : "-"
@@ -189,18 +198,9 @@ module Segue
         [0, "\n"],
         [0, @status],
         [0, "\n"],
-        [0, queued_summary],
-        [0, "\n"],
         [8, "#{autoplay}autoplay #{crossfade}crossfade #{scrobble}scrobble"],
         [0, "\n"]
-      ] + extra + shortcut_line
-    end
-
-    # Footer reminding you what the keys do, with the key itself picked out so
-    # it reads at a glance.
-    def shortcut_line
-      parts = Segue.shortcuts.flat_map { |key, label| [[8, "   "], [6, key], [8, " #{label}"]] }
-      parts.drop(1) + [[0, "\n"]]
+      ] + extra
     end
   end
 end

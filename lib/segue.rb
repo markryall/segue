@@ -9,6 +9,7 @@ require_relative "segue/paths"
 require_relative "segue/track"
 require_relative "segue/player"
 require_relative "segue/player_controller"
+require_relative "segue/playlist"
 require_relative "segue/library"
 require_relative "segue/preferences"
 require_relative "segue/queue"
@@ -20,13 +21,27 @@ require_relative "segue/scrobbler"
 
 module Segue
   KEYS = { " " => :pause, "n" => :skip, "p" => :play, "s" => :stop }.freeze
+  # Keys that act on the playlist pane rather than on what is playing. The
+  # arrows arrive as the escape sequences a terminal sends for them.
+  PLAYLIST_KEYS = {
+    "k" => :up, "\e[A" => :up, "j" => :down, "\e[B" => :down,
+    "K" => :move_up, "J" => :move_down, "x" => :remove
+  }.freeze
+  PLAYLIST_SHORTCUTS = [["j/k", "select"], ["J/K", "move"], ["x", "remove"]].freeze
   QUIT_KEY = "q"
   OFF = %w[off none local].freeze
 
   # Derived from KEYS so the help line in the player can't drift away from what
   # the loop actually dispatches.
   def self.shortcuts
-    KEYS.map { |key, action| [key == " " ? "space" : key, action.to_s] } << [QUIT_KEY, "quit"]
+    KEYS.map { |key, action| [key == " " ? "space" : key, action.to_s] } +
+      PLAYLIST_SHORTCUTS + [[QUIT_KEY, "quit"]]
+  end
+
+  # The footer reminding you what the keys do, with the key itself picked out
+  # so it reads at a glance.
+  def self.footer
+    Segue.shortcuts.flat_map { |key, label| [[8, "   "], [6, key], [8, " #{label}"]] }.drop(1)
   end
 
   def self.autoplay(value)
@@ -81,21 +96,32 @@ module Segue
     # Start the controller before taking over the screen so that a failure to
     # launch mpv is readable rather than swallowed by the panel
     player_controller = Segue::PlayerController.new
+    playlist = Segue::Playlist.new
     screen = Segue::Screen.new.start
 
     # No sleep in here - waiting for a key is the wait, so a keypress is acted
     # on when it happens rather than at the end of the next nap.
     loop do
-      screen.render(player_controller.next, artwork: player_controller.artwork)
+      screen.render(player_panes(player_controller, playlist, screen), artwork: player_controller.artwork)
 
       key = screen.key.to_s
       break if key == QUIT_KEY
 
       send(KEYS[key]) if KEYS.key?(key)
+      playlist.send(PLAYLIST_KEYS[key]) if PLAYLIST_KEYS.key?(key)
     end
   ensure
     player_controller&.cleanup
     screen&.finish
+  end
+
+  # The controller goes first, since it is what takes the playing track off
+  # the head of the queue - the playlist then shows what is still to come.
+  def self.player_panes(player_controller, playlist, screen)
+    top = player_controller.next
+    list = playlist.lines(screen.list_rows, first_start: player_controller.next_start,
+                                            overlap: player_controller.overlap)
+    { top: top, list: list, footer: footer }
   end
 
   # Where the collection is served from, for a library that is somewhere other
