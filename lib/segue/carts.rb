@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "cart_sets"
+require_relative "ffmpeg"
 require_relative "mpv_process"
 require_relative "preferences"
 
@@ -70,8 +71,21 @@ module Segue
 
       {
         cart_set: current.name, cart_set_number: @index + 1, cart_sets: @sets.length,
-        carts: current.carts.values.map { |cart| cart.to_h.except(:file).merge(available: cart.available?) }
+        carts: current.carts.values.map { |cart| cart_state(cart) }
       }
+    end
+
+    def cart_state(cart)
+      available = cart.available?
+      cart.to_h.except(:file).merge(available: available, length: available ? length(cart.file) : nil)
+    end
+
+    # Read from the file once and kept while the file is unchanged - the
+    # wall wants it on every tick.
+    def length(file)
+      @lengths ||= {}
+      key = [file, File.mtime(file)]
+      @lengths[key] ||= Segue::Ffmpeg.new(file).time
     end
 
     def current

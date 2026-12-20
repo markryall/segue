@@ -13,6 +13,7 @@ require_relative "segue/track"
 require_relative "segue/player"
 require_relative "segue/player_controller"
 require_relative "segue/cart_command"
+require_relative "segue/cart_wall"
 require_relative "segue/client"
 require_relative "segue/console"
 require_relative "segue/connection"
@@ -81,18 +82,20 @@ module Segue
     transport(:play)
   end
 
-  # A screen on the daemon, which is started if it isn't running.
-  def self.player
+  # A screen on the daemon - the player, or the cart wall - which starts the
+  # daemon if it isn't running.
+  def self.player(screen = Segue::Console)
     connection = Segue::Client.connect
     abort "could not start the player - see #{Segue::Paths.daemon_log}" unless connection
 
-    outcome = Segue::Console.new(connection).run
+    outcome = screen.new(connection).run
     puts "the player has gone away - see #{Segue::Paths.daemon_log}" if outcome == :lost
   end
 
-  # The player with no screen, in the foreground - segue player starts one of
-  # these in the background by itself, so this is mostly for seeing what it
-  # says while it runs.
+  def self.carts
+    player(Segue::CartWall)
+  end
+
   def self.analyse(args)
     Segue::Analyser.command(args)
   end
@@ -118,6 +121,9 @@ module Segue
     Segue::CueCommand.new.call(args)
   end
 
+  # The player with no screen, in the foreground - segue player starts one of
+  # these in the background by itself, so this is mostly for seeing what it
+  # says while it runs.
   def self.daemon
     Segue::Daemon.new.run
   rescue Segue::Daemon::AlreadyRunning => e

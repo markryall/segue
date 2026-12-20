@@ -11,7 +11,7 @@ RSpec.describe Segue::Console, :sandboxed do
   let(:console) { described_class.new(connection, screen: instance_double(Segue::Screen)) }
 
   def press(*keys)
-    keys.each { |key| console.send(:press, key) }
+    keys.each { |key| console.send(:handle, key) }
   end
 
   def playing(markable: true)

@@ -310,4 +310,15 @@ RSpec.describe Segue::Screen do
       expect(written).to include("a=d,d=i,i=1")
     end
   end
+
+  describe "a screen with no art" do
+    it "gives the whole screen above the footer to the body" do
+      screen = described_class.new(output: StringIO.new, size: [10, 40])
+      output = screen.instance_variable_get(:@output)
+      screen.render({ body: [[0, "one\n"], [0, "two\n"]], footer: [[0, "keys"]] })
+
+      expect(output.string).to include("\e[1;2H\e[0mone").and(include("\e[2;2H\e[0mtwo"))
+                                                         .and(include("\e[10;2H\e[0mkeys"))
+    end
+  end
 end

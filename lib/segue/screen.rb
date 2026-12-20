@@ -2,6 +2,7 @@
 
 require "io/console"
 require "io/wait"
+require_relative "screen_layout"
 
 module Segue
   # The player panel, drawn with ANSI escapes rather than curses. Panels arrive
@@ -13,24 +14,14 @@ module Segue
   # handed straight to the terminal's graphics protocol, where curses would
   # have redrawn text over the top of an image it knew nothing about.
   class Screen
-    ART_CELLS = 16
-    ART_COLUMN = 48
+    include Segue::ScreenLayout
+
     ART_ID = 1
-    # Cells are about twice as tall as they are wide, so half as many rows as
-    # columns keeps a square cover square.
-    ART_ROWS = ART_CELLS / 2
     # The most base64 a single graphics escape is allowed to carry.
     CHUNK = 4096
-    FALLBACK_SIZE = [24, 80].freeze
-    GAP = 2
-    LEFT = 2
     POLL_SECONDS = 0.2
     # Long enough for the rest of any escape sequence a key sends.
     SEQUENCE = 8
-    TOP = 1
-    # The image hangs below the last line of the top pane, so this is the
-    # first row that is clear of it, and where the list starts.
-    ART_BOTTOM = TOP + 1 + ART_ROWS
     # C=1 leaves the text cursor where it was, and q=2 stops the terminal
     # answering - an "OK" would arrive on stdin and be read as a keypress.
     PLACEMENT = "a=T,f=100,i=#{ART_ID},c=#{ART_CELLS},r=#{ART_ROWS},C=1,q=2".freeze
@@ -64,17 +55,15 @@ module Segue
     # Panes arrive by name - :top beside the art, :list below it, :footer on
     # the last row - and each is drawn into its own region, every row of it
     # written or erased, so nothing a previous frame left behind survives.
+    # A screen with no art can have the whole of it above the footer as :body
+    # instead.
     def render(panes, artwork: nil)
       artwork = nil unless room_for_art?
       picture = art(artwork)
       wipe = picture.empty? ? "" : "\e[2J"
-      drawn = regions(artwork).map { |name, region| pane(panes.fetch(name, []), *region) }
+      layout = panes.key?(:body) ? body_regions : regions(artwork)
+      drawn = layout.map { |name, region| pane(panes.fetch(name, []), *region) }
       write wipe + drawn.join + picture
-    end
-
-    # How many rows the list pane has, so whatever fills it can scroll to fit.
-    def list_rows
-      regions(nil)[:list][1]
     end
 
     # The wait is the poll: a key lands the moment it is pressed rather than at
@@ -107,18 +96,6 @@ module Segue
 
       readable, = IO.select([@input, *wake], nil, nil, POLL_SECONDS)
       readable&.include?(@input)
-    end
-
-    # [first row, height, width] for each pane. The top pane is as tall as the
-    # art, so the list starts in the same place whether or not there is any.
-    def regions(artwork)
-      rows = size.first
-      top = [ART_BOTTOM - TOP, rows - TOP].min
-      {
-        top: [TOP, top, text_width(artwork)],
-        list: [ART_BOTTOM, [rows - ART_BOTTOM, 0].max, full_width],
-        footer: [rows, 1, full_width]
-      }
     end
 
     # Lines are clipped rather than left to wrap, since a long title wrapping
@@ -206,28 +183,6 @@ module Segue
 
     def delete_art
       "\e_Ga=d,d=i,i=#{ART_ID},q=2\e\\"
-    end
-
-    def text_width(artwork)
-      artwork ? ART_COLUMN - LEFT - GAP : full_width
-    end
-
-    def full_width
-      columns - LEFT + 1
-    end
-
-    def room_for_art?
-      columns >= ART_COLUMN + ART_CELLS
-    end
-
-    def columns
-      size.last
-    end
-
-    def size
-      @size || IO.console&.winsize || FALLBACK_SIZE
-    rescue StandardError
-      FALLBACK_SIZE
     end
 
     def write(escapes)

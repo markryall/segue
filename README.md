@@ -160,6 +160,11 @@ In the player, a digit fires that cart in the current set and the same digit aga
 looping bed ends. `[` and `]` move between sets. The line above the playlist names the current set and shows
 each cart playing with the time it has left.
 
+`segue carts` puts the whole wall on a screen of its own - two rows of five boxes laid out like the number row,
+each with its key, label and length, lit up with a countdown while it plays and flagged if its file is missing.
+Run it in a pane beside the player, or on another screen: only the cart keys and `q` work there, so nothing
+pressed at the wall can touch what's on air, and leaving it leaves the music and the carts playing.
+
 `segue cart` lists the current set, `segue cart 3` fires cart 3, and `segue cart next` or `segue cart prev`
 moves between sets - so a macro pad or a stream deck can fire carts too.
 

@@ -28,9 +28,19 @@ Done, first slice:
 
 Still to do:
 - `segue carts`: the full wall as its own screen (a grid of all ten with labels and lengths, playing ones lit with countdowns), a second client of the daemon
-- Ducking music under carts (waits on the ducking card), and logging carts in the as-run log"""
+- Ducking music under carts (waits on the ducking card), and logging carts in the as-run log
+
+## Wall screen (2026-12-21)
+Done:
+- `segue carts`: the whole wall as a second client of the daemon. Two rows of five boxes laid out like the number row, each showing key, label and length (or "loop"). A playing cart is lit with a countdown, and a missing file is flagged in red. The boxes fill the terminal width and clip long labels
+- Only the cart keys, `[`/`]` and `q` work at the wall, so nothing pressed there can touch what's on air. `q` leaves the daemon running (checked live, same pid)
+- The daemon's cart state now includes each cart's length, read with ffmpeg and cached by file and mtime
+- Pulled the screen loop out of Console into `Segue::ScreenClient`, which Console and CartWall share. The screen got a full-screen `:body` layout. Layout moved to `Segue::ScreenLayout` for size
+- Verified live: player and wall side by side, fired from the wall, the player and the shell, and the state matched in both
+
+Still to do: ducking music under carts (waits on the ducking card), and logging carts in the as-run log. Could be closed with those moved onto their own cards"""
 created_at = "2026-12-20T05:39:33.443041Z"
-updated_at = "2026-12-20T22:06:46.206Z"
+updated_at = "2026-12-20T22:11:55.345048Z"
 tags = [
     "carts",
     "tui",
