@@ -26,7 +26,9 @@ module Segue
         remaining: @remaining,
         length: @cues.length.round,
         intro: @cues.until(:intro, @position)&.ceil,
-        outro: @cues.until(:outro, @position)&.ceil
+        outro: @cues.until(:outro, @position)&.ceil,
+        marks: @cues.marks,
+        markable: markable?
       }
     end
 

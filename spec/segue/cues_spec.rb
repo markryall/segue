@@ -93,6 +93,10 @@ RSpec.describe Segue::Cues do
     end
   end
 
+  it "shows a tenth that floating point would otherwise lose" do
+    expect(described_class.clock(1.2)).to eq("0:01.2")
+  end
+
   it "shows a mark to the tenth of a second" do
     expect(described_class.clock(62.57)).to eq("1:02.5")
   end

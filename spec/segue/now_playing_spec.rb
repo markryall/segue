@@ -50,4 +50,11 @@ RSpec.describe Segue::NowPlaying do
     expect(text(state)).not_to include("intro")
     expect(text(state)).not_to include("outro")
   end
+
+  it "shows where the playing track's marks are, in the order they come" do
+    state = { status: "Now Playing", track: { title: "Roads", length: 305 }, remaining: 61,
+              marks: { cue_out: 300.0, intro: 14.5, cue_in: 1.2 } }
+
+    expect(text(state)).to include("in 0:01.2  intro 0:14.5  out 5:00.0\n")
+  end
 end

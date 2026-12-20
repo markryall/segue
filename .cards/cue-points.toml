@@ -54,8 +54,20 @@ Done:
 - The silence floor is now relative to the track's body (`min(-50 dB, body - 30 dB)`), after quiet test tones showed a fade being taken for silence
 - Verified with real mpv: a hard stop joined on the same deck with no idle, a crossfade at the next mark, and per-entry cue out respected after the join
 
-Still to do on this card: marking cues live from the player, and cues for tracks queued from a path"""
+Still to do on this card: marking cues live from the player, and cues for tracks queued from a path
+
+## Live marking (2026-12-21)
+Done:
+- `m` + `i`/`t`/`n`/`o`/`u` in the player marks the playing track (`M` + key clears a hand-set mark). `segue mark <cue>` / `segue unmark <cue>` do the same from a shell. The footer shows the mark keys while choosing
+- The daemon takes the position from mpv when the command arrives (`LiveCues#mark`), not from the screen's last state, which can be a tick old
+- A mark takes effect at once: countdowns and handover follow it, and a new cue out moves mpv's `end` on the playing file (mpv honours it mid-file), so the track stops there
+- The now-playing pane shows the playing track's marks
+- Only library tracks can be marked (`markable` in the state)
+- Found live: the daemon's state updates wake the screen with an empty key, which cancelled mark mode within 0.2s. Empty keys are now ignored, with a spec
+- Moved the key tables to `segue/keys.rb` and mpv process start/stop to `Segue::MpvProcess`, both because of size limits
+
+Still to do on this card: cues for tracks queued from a path. That needs a key for files outside the library, so it might be better as its own card"""
 created_at = "2026-12-20T05:39:33.423886Z"
-updated_at = "2026-12-20T21:47:40.056974Z"
+updated_at = "2026-12-20T21:53:30.790959Z"
 tags = ["timing"]
 priority = "high"

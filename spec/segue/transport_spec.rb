@@ -13,4 +13,12 @@ RSpec.describe "Segue transport commands", :sandboxed do
 
     expect(Segue::Preferences.new[:pause]).to be_falsey
   end
+
+  it "says when there is no player to mark" do
+    expect { Segue.mark("intro") }.to output("the player is not running\n").to_stdout
+  end
+
+  it "says which marks there are when given one it doesn't know" do
+    expect { Segue.mark("chorus") }.to output(/cues are in, intro, next, outro, out/).to_stdout
+  end
 end

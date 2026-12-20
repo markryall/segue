@@ -110,7 +110,7 @@ module Segue
       command = message[:command].to_s
       return stop if command == "shutdown"
 
-      @controller.command(command)
+      message[:cue] ? @controller.command(command, cue: message[:cue]) : @controller.command(command)
     end
 
     def shut_down

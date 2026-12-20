@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "cue_command"
+require_relative "cues"
 require_relative "duration"
 require_relative "track"
 
@@ -17,7 +19,7 @@ module Segue
         [0, "\n"],
         [8, preferences(state)],
         [0, "\n"]
-      ] + track_lines(state) + countdowns(state)
+      ] + track_lines(state) + countdowns(state) + marks(state)
     end
 
     def preferences(state)
@@ -40,6 +42,18 @@ module Segue
         [0, Segue::Duration.clock(state[:length] || track[:length])],
         [0, " remaining\n"]
       ]
+    end
+
+    # Where the playing track's marks are, so one set from the keyboard can be
+    # seen to have landed.
+    def marks(state)
+      marks = state[:marks]
+      return [] unless state[:track] && marks && !marks.empty?
+
+      text = Segue::Cues::NAMES.filter_map do |name|
+        "#{Segue::CueCommand::LABELS[name]} #{Segue::Cues.clock(marks[name])}" if marks[name]
+      end
+      [[8, text.join("  ")], [0, "\n"]]
     end
 
     # The marks worth talking up to: how long until the vocal comes in, and

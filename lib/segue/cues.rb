@@ -39,8 +39,8 @@ module Segue
     # Tenths of a second are worth showing for a mark, since a cue lands on a
     # beat rather than on a second.
     def self.clock(seconds)
-      whole = seconds.to_f.floor
-      format("%<m>d:%<s>02d.%<t>d", m: whole / 60, s: whole % 60, t: ((seconds.to_f - whole) * 10).floor)
+      tenths = ((seconds.to_f * 10) + 1e-6).floor
+      format("%<m>d:%<s>02d.%<t>d", m: tenths / 600, s: (tenths / 10) % 60, t: tenths % 10)
     end
 
     def initialize(length, marks = {})

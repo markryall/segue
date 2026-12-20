@@ -27,9 +27,9 @@ module Segue
 
     # Sends one command to a running daemon and hangs up, answering whether
     # there was one to send it to.
-    def command(name, path = Segue::Paths.daemon_socket)
+    def command(name, path = Segue::Paths.daemon_socket, **details)
       socket = UNIXSocket.new(path)
-      socket.write("#{JSON.generate(command: name)}\n")
+      socket.write("#{JSON.generate(command: name, **details)}\n")
       socket.close
       true
     rescue Errno::ENOENT, Errno::ECONNREFUSED, Errno::ENOTSOCK, Errno::EPIPE

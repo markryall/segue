@@ -2,6 +2,7 @@
 
 require "fileutils"
 require_relative "mpv"
+require_relative "mpv_process"
 require_relative "paths"
 
 module Segue
@@ -11,13 +12,10 @@ module Segue
     MAX_VOLUME = 100
     FADE_STEPS = 10
     FADE_STEP_SECONDS = 0.5
-    QUIT_TIMEOUT = 2
 
     def initialize(executable: ENV.fetch("SEGUE_MPV", "mpv"))
-      @executable = executable
-      @processes = []
-      @current = spawn_mpv("a")
-      @other = spawn_mpv("b")
+      @processes = %w[a b].map { |name| Segue::MpvProcess.new(executable, name, MAX_VOLUME) }
+      @current, @other = @processes.map(&:connect)
       @stopped = nil
       @finishes = {}
     end
@@ -102,6 +100,12 @@ module Segue
       true
     end
 
+    # Moves where the playing track stops, as it plays.
+    def finish_at(finish)
+      @finishes[@current] = finish
+      @current.finish_at(finish)
+    end
+
     def play(path = nil, start: nil, finish: nil)
       if path
         @current.set("volume", MAX_VOLUME)
@@ -128,10 +132,7 @@ module Segue
       await_fade
       [@current, @other].compact.each(&:close)
       @current = @other = nil
-      @processes.each do |pid, socket_path|
-        terminate pid
-        FileUtils.rm_f socket_path
-      end
+      @processes.each(&:terminate)
       @processes = []
     end
 
@@ -147,28 +148,6 @@ module Segue
 
     def loaded?
       @current.get("idle-active") == false
-    end
-
-    def spawn_mpv(name)
-      socket_path = Segue::Paths.socket(name)
-      FileUtils.rm_f socket_path
-      pid = Process.spawn(
-        @executable,
-        "--idle=yes",
-        "--no-video",
-        # Defaults are tuned for a local file. A track arriving over a network
-        # needs something buffered ahead of it, and a stalled connection has to
-        # give up rather than hold the fade open.
-        "--cache=yes",
-        "--cache-secs=30",
-        "--network-timeout=10",
-        "--no-terminal",
-        "--volume=#{MAX_VOLUME}",
-        "--input-ipc-server=#{socket_path}",
-        %i[out err] => File::NULL
-      )
-      @processes << [pid, socket_path]
-      Mpv.new(socket_path).connect
     end
 
     # Each ramp is [mpv, from, to] and they all step together, which is what
@@ -188,19 +167,6 @@ module Segue
 
     def level(from, to, step)
       from + (((to - from) * step) / FADE_STEPS)
-    end
-
-    def terminate(pid)
-      deadline = Time.now + QUIT_TIMEOUT
-      while Time.now < deadline
-        return if Process.waitpid(pid, Process::WNOHANG)
-
-        sleep Mpv::POLL_INTERVAL
-      end
-      Process.kill "TERM", pid
-      Process.waitpid pid
-    rescue Errno::ECHILD, Errno::ESRCH
-      nil
     end
   end
 end

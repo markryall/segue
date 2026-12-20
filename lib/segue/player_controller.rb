@@ -5,6 +5,7 @@ require_relative "controller_state"
 require_relative "cues"
 require_relative "transitions"
 require_relative "handover"
+require_relative "live_cues"
 require_relative "library"
 require_relative "paths"
 require_relative "player"
@@ -20,6 +21,7 @@ module Segue
   class PlayerController
     include Segue::ControllerState
     include Segue::Transitions
+    include Segue::LiveCues
 
     def initialize(player: nil, notifiers: nil, clock: -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) })
       @clock = clock
@@ -76,8 +78,11 @@ module Segue
 
     # Commands land as the same flags the queue subcommands set, so a client
     # on the socket and a subcommand in another shell are acted on alike.
-    def command(name)
+    def command(name, cue: nil)
       name = name.to_sym
+      return mark(cue) if name == :mark
+      return unmark(cue) if name == :unmark
+
       @preferences[name] = true if COMMANDS.include?(name)
     end
 

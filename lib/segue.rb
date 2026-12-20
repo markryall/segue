@@ -7,6 +7,7 @@ require_relative "segue/analysis"
 require_relative "segue/artwork"
 require_relative "segue/duration"
 require_relative "segue/ids"
+require_relative "segue/keys"
 require_relative "segue/paths"
 require_relative "segue/track"
 require_relative "segue/player"
@@ -29,30 +30,7 @@ require_relative "segue/notifiers"
 require_relative "segue/scrobbler"
 
 module Segue
-  KEYS = { " " => :pause, "n" => :skip, "p" => :play, "s" => :stop }.freeze
-  # Keys that act on the playlist pane rather than on what is playing. The
-  # arrows arrive as the escape sequences a terminal sends for them.
-  PLAYLIST_KEYS = {
-    "k" => :up, "\e[A" => :up, "j" => :down, "\e[B" => :down,
-    "K" => :move_up, "J" => :move_down, "x" => :remove
-  }.freeze
-  PLAYLIST_SHORTCUTS = [["j/k", "select"], ["J/K", "move"], ["x", "remove"]].freeze
-  QUIT_KEY = "q"
-  SHUTDOWN_KEY = "Q"
   OFF = %w[off none local].freeze
-
-  # Derived from KEYS so the help line in the player can't drift away from what
-  # the loop actually dispatches.
-  def self.shortcuts
-    KEYS.map { |key, action| [key == " " ? "space" : key, action.to_s] } +
-      PLAYLIST_SHORTCUTS + [[QUIT_KEY, "leave"], [SHUTDOWN_KEY, "shut down"]]
-  end
-
-  # The footer reminding you what the keys do, with the key itself picked out
-  # so it reads at a glance.
-  def self.footer
-    Segue.shortcuts.flat_map { |key, label| [[8, "   "], [6, key], [8, " #{label}"]] }.drop(1)
-  end
 
   def self.autoplay(value)
     Segue::Preferences.new[:autoplay] = value == "on"
@@ -116,6 +94,19 @@ module Segue
   # says while it runs.
   def self.analyse(args)
     Segue::Analyser.command(args)
+  end
+
+  # Marks the playing track where it has got to, through the daemon.
+  def self.mark(name, command = :mark)
+    cue = Segue::Cues.name_for(name)
+    return puts("cues are #{Segue::CueCommand::LABELS.values.join(", ")}") unless cue
+    return if Segue::Client.command(command, cue: cue)
+
+    puts "the player is not running"
+  end
+
+  def self.unmark(name)
+    mark(name, :unmark)
   end
 
   def self.cue(args)

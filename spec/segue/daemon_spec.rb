@@ -21,7 +21,7 @@ RSpec.describe Segue::Daemon do
 
       def next = @ticks += 1
       def state = { status: "Now Playing", remaining: 42 }
-      def command(name) = @commands << name
+      def command(name, **details) = @commands << (details.empty? ? name : [name, details])
       def cleanup = @cleaned = true
       def cleaned? = @cleaned
     end.new
@@ -123,6 +123,14 @@ RSpec.describe Segue::Daemon do
 
       expect(Segue::Client.command(:skip, @path)).to be(true)
       expect(eventually { controller.commands.first }).to eq("skip")
+    end
+
+    it "carries the details of a command along with it" do
+      start
+
+      Segue::Client.command(:mark, @path, cue: :intro)
+
+      expect(eventually { controller.commands.first }).to eq(["mark", { cue: "intro" }])
     end
 
     it "says so when there is no daemon to send it to" do

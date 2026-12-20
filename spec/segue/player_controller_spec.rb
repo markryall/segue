@@ -31,6 +31,12 @@ RSpec.describe Segue::PlayerController, :sandboxed do
 
       def followed? = @moved_on
 
+      attr_reader :finish
+
+      def finish_at(finish)
+        @finish = finish
+      end
+
       def playing? = !@loads.empty?
       def fading? = false
       def fadeout = nil
@@ -261,5 +267,61 @@ RSpec.describe Segue::PlayerController, :sandboxed do
 
   it "has no handover to wake for when nothing is playing" do
     expect(controller.wake_in).to be_nil
+  end
+
+  describe "marking the playing track" do
+    before do
+      library
+      enqueue("one")
+      controller.next
+      player.position = 14.537
+    end
+
+    it "sets a mark where the track has got to, by hand" do
+      controller.command(:mark, cue: "intro")
+
+      expect(library.cue_sources("one.mp3")).to eq([{ name: :intro, source: "manual", seconds: 14.54 }])
+    end
+
+    it "uses the mark at once" do
+      controller.command(:mark, cue: "outro")
+      player.position = 10
+      controller.next
+
+      expect(controller.state).to include(outro: 5, marks: { outro: 14.54 })
+    end
+
+    it "moves where mpv stops the track when the cue out is marked" do
+      controller.command(:mark, cue: "cue_out")
+
+      expect(player.finish).to eq(14.54)
+    end
+
+    it "clears a mark set by hand, falling back to one that was found" do
+      library.set_cue("one.mp3", :cue_out, 190, source: "detected")
+      controller.command(:mark, cue: "cue_out")
+      controller.command(:unmark, cue: "cue_out")
+
+      expect(player.finish).to eq(190)
+    end
+
+    it "ignores a mark it has never heard of" do
+      controller.command(:mark, cue: "chorus")
+
+      expect(library.cue_sources("one.mp3")).to be_empty
+    end
+
+    it "says a track from the library can be marked" do
+      expect(controller.state[:markable]).to be(true)
+    end
+  end
+
+  it "says a track queued from a file cannot be marked" do
+    library
+    Segue::Queue.enqueue(path: File.join(Dir.tmpdir, "loose.mp3").tap { |f| FileUtils.touch(f) }, title: "loose",
+                         length: 100)
+    controller.next
+
+    expect(controller.state[:markable]).to be(false)
   end
 end

@@ -107,6 +107,12 @@ A track from the library can carry marks that say how it's played on air:
 `segue cue 4f0` shows a track's marks, `segue cue 4f0 intro 0:14.5` sets one and `segue cue 4f0 intro off`
 clears it. Times are seconds or minutes and seconds, with fractions if you want them.
 
+Marks can be set as the track plays, which is the easiest way to get them right by ear. In the player, `m` then
+a key marks the playing track where it has got to - `i` in, `t` intro, `n` next, `o` outro, `u` out - and `M`
+then the same key clears a mark set by hand. `segue mark intro` and `segue unmark intro` do the same from another
+shell. The mark takes effect at once, so marking the cue out stops the track there, and the player shows the
+playing track's marks beneath it.
+
 A start-next mark at the very end - within a second of cue out - means the next track starts as this one stops,
 and that handover is a cut rather than a crossfade: the next track comes in at full volume with no gap, which is
 what a song that stops dead wants. With crossfading turned off every track is followed that way, so an album

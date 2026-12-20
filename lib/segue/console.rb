@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "client"
+require_relative "cue_command"
 require_relative "now_playing"
 require_relative "paths"
 require_relative "playlist"
@@ -11,6 +12,11 @@ module Segue
   # and sends back the keys that are pressed. Leaving it leaves the music
   # playing; shutting down stops the daemon too.
   class Console
+    SPECIAL = {
+      Segue::QUIT_KEY => :leave, Segue::SHUTDOWN_KEY => :shut_down,
+      Segue::MARK_KEY => :start_marking, Segue::UNMARK_KEY => :start_unmarking
+    }.freeze
+
     def initialize(connection, screen: Segue::Screen.new)
       @connection = connection
       @screen = screen
@@ -36,12 +42,50 @@ module Segue
 
     private
 
+    # No key at all is the daemon waking the screen with news, which mustn't
+    # be taken for a key - part way through marking, it would cancel it.
     def press(key)
-      return :leave if key == Segue::QUIT_KEY
-      return shut_down if key == Segue::SHUTDOWN_KEY
+      return if key.empty?
+      return choose_cue(key) if @mode
+      return send(SPECIAL[key]) if SPECIAL.key?(key)
 
       @connection.send_message(command: Segue::KEYS[key]) if Segue::KEYS.key?(key)
       @playlist.send(Segue::PLAYLIST_KEYS[key]) if Segue::PLAYLIST_KEYS.key?(key)
+    end
+
+    def leave
+      :leave
+    end
+
+    # Only a track in the library can carry marks, so there is nothing to
+    # choose for anything else.
+    def start_marking
+      @mode = :mark if @state[:markable]
+    end
+
+    def start_unmarking
+      @mode = :unmark if @state[:markable]
+    end
+
+    # The key after m or M says which mark. Anything else - escape, say -
+    # leaves it be.
+    def choose_cue(key)
+      cue = Segue::CUE_KEYS[key]
+      @connection.send_message(command: @mode, cue: cue) if cue
+      @mode = nil
+    end
+
+    # What the keys do, the key itself picked out so it reads at a glance -
+    # or, part way through marking, which key is which mark.
+    def footer
+      return keys(Segue.shortcuts) unless @mode
+
+      labels = Segue::CUE_KEYS.map { |key, cue| [key, Segue::CueCommand::LABELS[cue]] }
+      [[11, @mode.to_s], [8, "   "]] + keys(labels + [%w[esc cancel]], gap: "  ")
+    end
+
+    def keys(pairs, gap: "   ")
+      pairs.flat_map { |key, label| [[8, gap], [6, key], [8, " #{label}"]] }.drop(1)
     end
 
     def shut_down
@@ -58,7 +102,7 @@ module Segue
     def panes
       first_start = @state[:next_start] && Time.at(@state[:next_start])
       list = @playlist.lines(@screen.list_rows, first_start: first_start, overlap: @state[:overlap].to_i)
-      { top: Segue::NowPlaying.lines(@state), list: list, footer: Segue.footer }
+      { top: Segue::NowPlaying.lines(@state), list: list, footer: footer }
     end
   end
 end

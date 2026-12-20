@@ -84,6 +84,12 @@ module Segue
       @socket = nil
     end
 
+    # The end option takes effect on the file already playing as well as on
+    # the ones loaded after it.
+    def finish_at(finish)
+      set("end", seconds_or_none(finish))
+    end
+
     # Queues a file to play after the current one, which mpv does without a
     # gap. Start and end go with the entry, so they can't leak from the file
     # before it - and need mpv 0.38 or later, which added the index argument
