@@ -60,10 +60,16 @@ module Segue
       command("set_property", property, value)
     end
 
-    def load(path, start: nil)
+    # Where to start and stop are mpv's own start and end options, set just
+    # before loading - they apply to the next file loaded and stay until set
+    # again, so both are always set, to "none" when there is no such mark.
+    # mpv then stops at the end mark by itself, exactly as at the end of the
+    # file, rather than relying on someone noticing the time.
+    def load(path, start: nil, finish: nil)
+      set("start", seconds_or_none(start&.positive? ? start : nil))
+      set("end", seconds_or_none(finish))
       command("loadfile", path, "replace")
       wait_for_load
-      command("seek", start, "absolute") if start&.positive?
     end
 
     def close
@@ -79,6 +85,10 @@ module Segue
     end
 
     private
+
+    def seconds_or_none(seconds)
+      seconds ? format("%.3f", seconds) : "none"
+    end
 
     def wait_for_load(timeout: LOAD_TIMEOUT)
       deadline = Time.now + timeout

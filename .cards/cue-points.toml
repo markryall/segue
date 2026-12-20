@@ -1,5 +1,6 @@
 name = "Cue points"
-status = "todo"
+status = "inprogress"
+owner = "claudia"
 description = """
 Tracks carry markers that say how they should be played on air, so a transition lands where it sounds right rather than a fixed five seconds before the file ends.
 
@@ -14,8 +15,23 @@ Tracks carry markers that say how they should be played on air, so a transition 
 - Store them in the library index against the track key, so they survive a rescan and work for remote playback
 - Silence detection at scan time (ffmpeg `silencedetect`) can fill in cue in, cue out and start next automatically. Hand-set values win over detected ones
 - Need a way to set them: CLI first (`segue cue <id> intro 0:14`), then marking them live from the player with a key
-- Expected start times in the playlist view should use start-next rather than the full length"""
+- Expected start times in the playlist view should use start-next rather than the full length
+
+## Progress (2026-12-21)
+Done, first slice:
+- `cues` table in the library (`Segue::CueStore`), keyed by track key with a `source` column. A hand-set mark wins over a detected one, and rescans and sweeps never touch them
+- `Segue::Cues`: start, finish, length, handover(overlap), air(overlap) and countdowns, and segue's old behaviour when there are no marks
+- `segue cue <id> [in|intro|next|outro|out] [time|off]`
+- Playback: mpv's `start`/`end` options are set before every `loadfile` (reset to `none` when unmarked), so mpv stops at cue out by itself. The crossfade fires at the start-next mark, remaining time is counted to cue out, and the screen counts down to the intro and outro
+- The playlist times each track by its air time and shows its cued length
+- Marks are looked up when a track starts and on every playlist frame, so a cue set while a track is queued still counts
+- Controller specs with a fake player, after a live run caught a crash that nothing covered. Verified live with mpv: cue in, the countdowns, a handover at the start-next mark, and stopping at cue out
+
+Still to do:
+- Silence detection: a separate, resumable pass (`ffmpeg silencedetect`) that writes `detected` cue in, cue out and start next. Probably shares a decode pass with loudness normalisation
+- Marking live from the player: a key that drops a mark at the current position of the playing track
+- Cues for tracks queued from a path (no library key)"""
 created_at = "2026-12-20T05:39:33.423886Z"
-updated_at = "2026-12-20T05:39:33.423886Z"
+updated_at = "2026-12-20T21:16:05.303330Z"
 tags = ["timing"]
 priority = "high"

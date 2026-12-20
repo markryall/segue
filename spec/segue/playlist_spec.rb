@@ -1,12 +1,14 @@
 # frozen_string_literal: true
 
 RSpec.describe Segue::Playlist, :sandboxed do
-  let(:playlist) { described_class.new }
+  let(:marks) { {} }
+  let(:playlist) { described_class.new(marks: ->(keys) { marks.slice(*keys) }) }
   let(:nine) { Time.new(2026, 12, 20, 21, 0, 0) }
 
   def enqueue(*titles, length: 200)
     titles.each do |title|
-      Segue::Queue.enqueue(title: title, artist: "artist", album: "album", length: length, path: __FILE__)
+      Segue::Queue.enqueue(title: title, key: "#{title}.flac", artist: "artist", album: "album",
+                           length: length, path: __FILE__)
     end
   end
 
@@ -23,22 +25,40 @@ RSpec.describe Segue::Playlist, :sandboxed do
   end
 
   describe ".schedule" do
+    def plain(*lengths)
+      lengths.map { |length| Segue::Cues.new(length) }
+    end
+
     it "starts each track when the one before it ends" do
-      starts, finish = described_class.schedule([200, 100, 300], nine, 0)
+      starts, finish = described_class.schedule(plain(200, 100, 300), nine, 0)
 
       expect(starts).to eq([nine, nine + 200, nine + 300])
       expect(finish).to eq(nine + 600)
     end
 
     it "starts each track the overlap early when tracks crossfade" do
-      starts, finish = described_class.schedule([200, 100, 300], nine, 5)
+      starts, finish = described_class.schedule(plain(200, 100, 300), nine, 5)
 
       expect(starts).to eq([nine, nine + 195, nine + 290])
       expect(finish).to eq(nine + 590)
     end
 
+    it "hands over at a track's start-next mark rather than the overlap" do
+      cues = [Segue::Cues.new(200, segue: 180), Segue::Cues.new(100)]
+
+      expect(described_class.schedule(cues, nine, 5).first.last).to eq(nine + 180)
+    end
+
+    it "counts a track from its cue in and ends the last one at its cue out" do
+      cues = [Segue::Cues.new(200, cue_in: 10, segue: 180), Segue::Cues.new(100, cue_in: 5, cue_out: 90)]
+      starts, finish = described_class.schedule(cues, nine, 5)
+
+      expect(starts.last).to eq(nine + 170)
+      expect(finish).to eq(nine + 170 + 85)
+    end
+
     it "has no times when there is nothing to count from" do
-      expect(described_class.schedule([200, 100], nil, 5)).to eq([[nil, nil], nil])
+      expect(described_class.schedule(plain(200, 100), nil, 5)).to eq([[nil, nil], nil])
     end
 
     it "ends when it starts when there is nothing queued" do
@@ -67,6 +87,20 @@ RSpec.describe Segue::Playlist, :sandboxed do
       enqueue("one", "two")
 
       expect(text(first_start: nine, overlap: 5)).to include("  1  21:03:15  03:20  two  artist")
+    end
+
+    it "shows each track's length between its cue in and cue out" do
+      marks["one.flac"] = { cue_in: 10, cue_out: 150 }
+      enqueue("one")
+
+      expect(text).to include("02:20  one")
+    end
+
+    it "times the tracks from their cues" do
+      marks["one.flac"] = { segue: 150 }
+      enqueue("one", "two")
+
+      expect(text(first_start: nine, overlap: 5)).to include("  1  21:02:30  03:20  two")
     end
 
     it "marks the first track as selected to begin with" do

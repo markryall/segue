@@ -12,6 +12,8 @@ require_relative "segue/player_controller"
 require_relative "segue/client"
 require_relative "segue/console"
 require_relative "segue/connection"
+require_relative "segue/cue_command"
+require_relative "segue/cues"
 require_relative "segue/daemon"
 require_relative "segue/now_playing"
 require_relative "segue/playlist"
@@ -110,6 +112,10 @@ module Segue
   # The player with no screen, in the foreground - segue player starts one of
   # these in the background by itself, so this is mostly for seeing what it
   # says while it runs.
+  def self.cue(args)
+    Segue::CueCommand.new.call(args)
+  end
+
   def self.daemon
     Segue::Daemon.new.run
   rescue Segue::Daemon::AlreadyRunning => e

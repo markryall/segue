@@ -92,6 +92,25 @@ usually `segue search` followed by one range.
 
 Tags come from the index rather than from the file, so this doesn't touch the drive the music is on.
 
+### Cue points
+
+A track from the library can carry marks that say how it's played on air:
+
+| Mark | Command name | What it does |
+| --- | --- | --- |
+| cue in | `in` | where playback starts, skipping silence or a count-in |
+| intro | `intro` | where the vocal comes in - the player counts down to it so you can talk over the intro |
+| start next | `next` | where the next track starts, in place of five seconds before the end |
+| outro | `outro` | where the ending starts, counted down the same way |
+| cue out | `out` | where playback stops, trimming trailing silence |
+
+`segue cue 4f0` shows a track's marks, `segue cue 4f0 intro 0:14.5` sets one and `segue cue 4f0 intro off`
+clears it. Times are seconds or minutes and seconds, with fractions if you want them.
+
+Marks are kept in the index against the track rather than in the queue, so a rescan leaves them alone, and one
+set while a track is waiting in the queue still counts when it plays. The playlist's start times and lengths
+come from them too. Tracks queued from a path rather than from the index have no marks.
+
 ### Playing a collection that isn't on this machine
 
 The index keys every track by its path relative to the directory that was scanned, which is also how object

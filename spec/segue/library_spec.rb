@@ -127,4 +127,36 @@ RSpec.describe Segue::Library, :sandboxed do
     expect(library.sweep(99)).to be_zero
     expect(library.search("xtal").length).to eq(1)
   end
+
+  describe "cues" do
+    it "keeps the marks for a track by its key" do
+      library.set_cue("a.flac", :intro, 14.5)
+
+      expect(library.cues(["a.flac", "b.flac"])).to eq("a.flac" => { intro: 14.5 })
+    end
+
+    it "prefers a mark set by hand over one that was detected" do
+      library.set_cue("a.flac", :cue_out, 290, source: "detected")
+      library.set_cue("a.flac", :cue_out, 280)
+
+      expect(library.cues(["a.flac"])["a.flac"][:cue_out]).to eq(280)
+    end
+
+    it "falls back to the detected mark once the hand-set one is cleared" do
+      library.set_cue("a.flac", :cue_out, 290, source: "detected")
+      library.set_cue("a.flac", :cue_out, 280)
+      library.clear_cue("a.flac", :cue_out)
+
+      expect(library.cues(["a.flac"])["a.flac"][:cue_out]).to eq(290)
+    end
+
+    it "keeps cues through a rescan that sweeps and rewrites the tracks" do
+      index("a.flac")
+      library.set_cue("a.flac", :intro, 14)
+      index("a.flac", generation: 2, title: "retitled")
+      library.sweep(2)
+
+      expect(library.cues(["a.flac"])).to eq("a.flac" => { intro: 14.0 })
+    end
+  end
 end

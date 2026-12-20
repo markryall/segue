@@ -17,6 +17,8 @@ when "clear"
   Segue.clear
 when "crossfade"
   Segue.crossfade(ARGV.shift)
+when "cue"
+  Segue.cue(ARGV)
 when "daemon"
   Segue.daemon
 when "history"
@@ -57,6 +59,7 @@ else
   puts "  autoplay on/off: continue playing tracks or stop at the end of current track"
   puts "  clear: clear queue"
   puts "  crossfade on/off: 5 second crossfade when changing tracks"
+  puts "  cue id [in|intro|next|outro|out] [time|off]: show or set where a library track starts, hands over and stops"
   puts "  daemon: run the player with no screen, in the foreground (player starts one by itself)"
   puts "  history: display play history"
   puts "  list: list current queue"

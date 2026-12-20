@@ -1,6 +1,10 @@
 # frozen_string_literal: true
 
 require_relative "artwork"
+require_relative "controller_state"
+require_relative "cues"
+require_relative "library"
+require_relative "paths"
 require_relative "player"
 require_relative "duration"
 require_relative "track"
@@ -12,13 +16,15 @@ require_relative "source"
 
 module Segue
   class PlayerController
+    include Segue::ControllerState
+
     CROSSFADE_TRIGGER_SECONDS = 5
 
-    def initialize
-      @player = Segue::Player.new
+    def initialize(player: nil, notifiers: nil)
+      @player = player || Segue::Player.new
       @preferences = Segue::Preferences.new
       @queue = Segue::Queue.new
-      @notifiers = Segue::Notifiers.new
+      @notifiers = notifiers || Segue::Notifiers.new
       @track = nil
       @artwork = nil
       @showing_track = false
@@ -49,7 +55,7 @@ module Segue
       return if @suspended || !@preferences.continue?
       return now unless @track && @player.playing?
 
-      now + [@player.remaining - overlap, 0].max
+      now + [@cues.handover(overlap) - @player.position, 0].max
     end
 
     # How much of each track's ending the next one plays over.
@@ -69,21 +75,7 @@ module Segue
       @showing_track ? @artwork : nil
     end
 
-    # Everything a screen needs to draw the player, as plain data that can go
-    # down a socket: the daemon sends it, clients do the formatting.
-    def state(now = Time.now)
-      {
-        status: @status,
-        track: @showing_track ? @track&.slice(:title, :artist, :album, :length, :path) : nil,
-        remaining: @showing_track ? @remaining : nil,
-        artwork: artwork,
-        next_start: next_start(now)&.to_f,
-        overlap: overlap
-      }.merge(flags)
-    end
-
     COMMANDS = %i[pause play stop skip].freeze
-    FLAGS = %i[autoplay crossfade scrobble].freeze
 
     # Commands land as the same flags the queue subcommands set, so a client
     # on the socket and a subcommand in another shell are acted on alike.
@@ -93,10 +85,6 @@ module Segue
     end
 
     private
-
-    def flags
-      FLAGS.to_h { |name| [name, @preferences[name] ? true : false] }
-    end
 
     def on_pause
       suspend("Now Paused", :pause)
@@ -120,14 +108,14 @@ module Segue
       @suspended = false
       @player.fadein
       @notifiers.track_resumed(@track, @player.time)
-      when_playing_track(@player.remaining)
+      when_playing_track
     end
 
     def when_playing
       return on_skip if @preferences.skip?
-      return on_crossfade if @preferences.crossfade? && @player.remaining < CROSSFADE_TRIGGER_SECONDS
+      return on_crossfade if @preferences.crossfade? && @player.position >= @cues.handover(overlap)
 
-      when_playing_track(@player.remaining)
+      when_playing_track
     end
 
     def on_skip
@@ -148,8 +136,8 @@ module Segue
       end
 
       started
-      @player.crossfade(Segue::Source.location(@track))
-      when_playing_track(@player.remaining)
+      @player.crossfade(Segue::Source.location(@track), start: @cues.start, finish: @cues.marks[:cue_out])
+      when_playing_track
     end
 
     # Art is looked up here rather than on every frame, since finding it means
@@ -161,6 +149,7 @@ module Segue
     # behind it - and the art of the next track is warmed with it, which is why
     # only the first track of a session waits for its own.
     def started
+      @cues = cues_for(@track)
       @artwork = Segue::Artwork.for(@track)
       @notifiers.track_started(@track, @artwork)
       @prefetch = Segue::Prefetch.call(Segue::Queue.peek) unless @prefetch&.alive?
@@ -172,8 +161,8 @@ module Segue
       return when_empty unless @track
 
       started
-      @player.play(Segue::Source.location(@track))
-      when_playing_track(@track[:length])
+      @player.play(Segue::Source.location(@track), start: @cues.start, finish: @cues.marks[:cue_out])
+      when_playing_track
     end
 
     # A ramp is running on another thread - keep redrawing, but issue nothing
@@ -182,12 +171,12 @@ module Segue
     def when_fading
       return waiting unless @track
 
-      showing(@player.remaining)
+      showing
     end
 
-    def when_playing_track(remaining)
+    def when_playing_track
       @status = "Now Playing"
-      showing(remaining)
+      showing
     end
 
     def when_empty
@@ -202,13 +191,27 @@ module Segue
 
     # The track is on show while it plays or fades; while paused, stopped or
     # waiting there is only the status.
-    def showing(remaining)
+    def showing
       @showing_track = true
-      @remaining = remaining.to_i
+      @position = @player.position
+      @remaining = [(@cues.finish - @position).round, 0].max
     end
 
     def waiting
       @showing_track = false
+    end
+
+    # Looked up as each track starts rather than when it was queued, so a cue
+    # set while a track waits in the queue still counts.
+    def cues_for(track)
+      marks = track[:key] && library&.cues([track[:key]])&.fetch(track[:key], nil)
+      Segue::Cues.new(track[:length], marks)
+    end
+
+    # Only an index that already exists is read - with nothing scanned there
+    # are no cues, and no reason to leave an empty database lying about.
+    def library
+      @library ||= Segue::Library.new if File.exist?(Segue::Paths.library)
     end
   end
 end

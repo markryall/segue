@@ -1,7 +1,10 @@
 # frozen_string_literal: true
 
 require "yaml"
+require_relative "cues"
 require_relative "duration"
+require_relative "library"
+require_relative "paths"
 require_relative "queue"
 require_relative "track"
 
@@ -18,7 +21,10 @@ module Segue
     MARKER = "▸ "
     BLANK = "  "
 
-    def initialize
+    # Marks come from the library, read fresh on every frame so a cue set
+    # from another shell shows up in the times straight away.
+    def initialize(marks: method(:library_marks))
+      @marks = marks
       @cursor = 0
       @selected = nil
       @offset = 0
@@ -51,14 +57,16 @@ module Segue
     # Start times for each track in turn and the time the last one ends.
     # Without a first start - the player is paused, stopped, or will not carry
     # on by itself - there is nothing to count from, so there are no times.
-    # The overlap is how much of each track's ending the next one plays over.
-    def self.schedule(lengths, first_start, overlap)
-      return [[nil] * lengths.length, nil] unless first_start
+    # Each track is on air from its cue in until it hands over to the next,
+    # which the overlap - how much of an ending the next track plays over -
+    # brings forward when there is no start-next mark to say where.
+    def self.schedule(cues, first_start, overlap)
+      return [[nil] * cues.length, nil] unless first_start
 
       starts = [first_start]
-      lengths.each_cons(2) { |previous, _| starts << (starts.last + previous.to_i - overlap) }
-      starts = [] if lengths.empty?
-      finish = lengths.empty? ? first_start : starts.last + lengths.last.to_i
+      cues.each_cons(2) { |previous, _| starts << (starts.last + previous.air(overlap)) }
+      starts = [] if cues.empty?
+      finish = cues.empty? ? first_start : starts.last + cues.last.length
       [starts, finish]
     end
 
@@ -67,12 +75,13 @@ module Segue
     def lines(rows, first_start: nil, overlap: 0)
       tracks = load
       follow(tracks)
-      starts, finish = self.class.schedule(tracks.map { |_, track| track[:length] }, first_start, overlap)
+      cues = cues_for(tracks.map(&:last))
+      starts, finish = self.class.schedule(cues, first_start, overlap)
       visible = [rows - 1, 0].max
       scroll(visible, tracks.length)
 
-      header(tracks, finish) + tracks.each_with_index.drop(@offset).take(visible).flat_map do |(_, track), index|
-        row(track, index, starts[index])
+      header(cues, finish) + tracks.each_with_index.drop(@offset).take(visible).flat_map do |(_, track), index|
+        row(track, cues[index], index, starts[index])
       end
     end
 
@@ -80,6 +89,20 @@ module Segue
 
     def entries
       Segue::Queue.entries
+    end
+
+    def cues_for(tracks)
+      marks = @marks.call(tracks.filter_map { |track| track[:key] })
+      tracks.map { |track| Segue::Cues.new(track[:length], marks[track[:key]]) }
+    end
+
+    # Only an index that already exists is read - with nothing scanned there
+    # are no cues.
+    def library_marks(keys)
+      return {} if keys.empty?
+
+      @library ||= Segue::Library.new if File.exist?(Segue::Paths.library)
+      @library ? @library.cues(keys) : {}
     end
 
     # Each queued file is read once and kept while it stays in the queue. A
@@ -128,11 +151,11 @@ module Segue
       @offset = @offset.clamp(0, [count - visible, 0].max)
     end
 
-    def header(tracks, finish)
-      return [[8, "Playlist empty - queue tracks with segue add or segue queue"], [0, "\n"]] if tracks.empty?
+    def header(cues, finish)
+      return [[8, "Playlist empty - queue tracks with segue add or segue queue"], [0, "\n"]] if cues.empty?
 
-      total = tracks.sum { |_, track| track[:length].to_i }
-      count = tracks.length
+      total = cues.sum(&:length)
+      count = cues.length
       parts = [[6, "Playlist"], [8, "  #{count} #{count == 1 ? "track" : "tracks"}  "],
                [0, Segue::Duration.clock(total)]]
       parts += [[8, "  ends "], [0, Segue::Duration.time_of_day(finish)]] if finish
@@ -141,11 +164,11 @@ module Segue
 
     # Position first, since it is what segue remove and segue swap take, then
     # the times in fixed width columns so they line up down the list.
-    def row(track, index, start)
+    def row(track, cues, index, start)
       selected = index == @cursor
       parts = [[selected ? 6 : 0, selected ? MARKER : BLANK], [8, format("%3d  ", index)]]
       parts << [5, "#{Segue::Duration.time_of_day(start)}  "] if start
-      parts << [8, "#{Segue::Duration.clock(track[:length]).rjust(5)}  "]
+      parts << [8, "#{Segue::Duration.clock(cues.length).rjust(5)}  "]
       parts << [selected ? 15 : 2, Segue::Track.title(track)]
       parts += [[8, "  "], [11, track[:artist]]] if Segue::Track.present?(track[:artist])
       parts + [[0, "\n"]]

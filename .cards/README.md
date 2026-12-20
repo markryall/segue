@@ -2,9 +2,8 @@
 
 # segue
 
-## Todo (7)
+## Todo (6)
 
-- [Cue points](cue-points.toml) — priority: high · tags: `timing`
 - [Show clock and backtiming](show-clock-and-backtiming.toml) — priority: medium · tags: `timing`, `tui` · 🔒 blocked by: Playlist view
 - [Cart wall](cart-wall.toml) — priority: medium · tags: `carts`, `tui`
 - [Talk-over ducking](talk-over-ducking.toml) — priority: medium · tags: `audio`
@@ -12,9 +11,10 @@
 - [Scheduled events and automation](scheduled-events-and-automation.toml) — priority: low · tags: `automation`, `timing` · 🔒 blocked by: Show clock and backtiming
 - [As-run log](as-run-log.toml) — priority: low · tags: `reporting`
 
-## In Progress (1)
+## In Progress (2)
 
 - [Playlist view](playlist-view.toml) — owner: claudia · priority: high · tags: `playlist`, `tui`
+- [Cue points](cue-points.toml) — owner: claudia · priority: high · tags: `timing`
 
 ## Done (1)
 

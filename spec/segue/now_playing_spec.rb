@@ -31,4 +31,23 @@ RSpec.describe Segue::NowPlaying do
 
     expect(described_class.lines(state, now)).to include([9, "00:29"])
   end
+
+  it "shows the length between the cues rather than the whole file" do
+    state = { status: "Now Playing", track: { title: "Roads", length: 305 }, remaining: 61, length: 290 }
+
+    expect(text(state)).to include("01:01 of 04:50 remaining")
+  end
+
+  it "counts down to the intro and the outro" do
+    state = { status: "Now Playing", track: { title: "Roads", length: 305 }, remaining: 61, intro: 8, outro: 40 }
+
+    expect(text(state)).to include("intro 00:08  outro 00:40\n")
+  end
+
+  it "leaves the countdowns out once their marks have passed" do
+    state = { status: "Now Playing", track: { title: "Roads", length: 305 }, remaining: 61 }
+
+    expect(text(state)).not_to include("intro")
+    expect(text(state)).not_to include("outro")
+  end
 end

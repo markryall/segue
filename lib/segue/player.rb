@@ -19,6 +19,7 @@ module Segue
       @current = spawn_mpv("a")
       @other = spawn_mpv("b")
       @stopped = nil
+      @finishes = {}
     end
 
     def playing?
@@ -29,11 +30,19 @@ module Segue
       (@current.get("time-pos") || 0).round
     end
 
-    def remaining
-      duration = @current.get("duration")
-      return 0 unless duration
+    # Where playback has got to in the file, to the fraction of a second -
+    # cue points land on a beat, not on a second.
+    def position
+      (@current.get("time-pos") || 0).to_f
+    end
 
-      [(duration - (@current.get("time-pos") || 0)).round, 0].max
+    # Measured to the cue out mark where the track has one, since that is
+    # where mpv will stop it, and to the end of the file where it doesn't.
+    def remaining
+      finish = @finishes[@current] || @current.get("duration")
+      return 0 unless finish
+
+      [(finish - position).round, 0].max
     end
 
     # True while a ramp is still running on its own thread. The caller is
@@ -61,11 +70,11 @@ module Segue
 
     # Loading is done up front and the instances swapped straight away, so the
     # incoming track is what time/remaining/playing? report while it fades up.
-    def crossfade(path)
+    def crossfade(path, start: nil, finish: nil)
       outgoing = @current
       incoming = @other
       incoming.set("volume", 0)
-      incoming.load(path)
+      load(incoming, path, start, finish)
       @current = incoming
       @other = outgoing
       @stopped = nil
@@ -73,12 +82,12 @@ module Segue
       start_fade([outgoing, MAX_VOLUME, 0], [incoming, 0, MAX_VOLUME]) { outgoing.command("stop") }
     end
 
-    def play(path = nil)
+    def play(path = nil, start: nil, finish: nil)
       if path
         @current.set("volume", MAX_VOLUME)
-        @current.load(path)
+        load(@current, path, start, finish)
       elsif @stopped
-        @current.load(@stopped[:path], start: @stopped[:time])
+        load(@current, @stopped[:path], @stopped[:time], @finishes[@current])
       else
         @current.set("pause", false)
       end
@@ -107,6 +116,13 @@ module Segue
     end
 
     private
+
+    # Each instance remembers where its own track stops, since the two swap
+    # over at every crossfade.
+    def load(mpv, path, start, finish)
+      @finishes[mpv] = finish
+      mpv.load(path, start: start, finish: finish)
+    end
 
     def loaded?
       @current.get("idle-active") == false

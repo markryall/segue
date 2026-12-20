@@ -70,6 +70,24 @@ RSpec.describe Segue::Mpv do
     expect(@fake.requests.last["command"]).to eq(["set_property", "volume", 30])
   end
 
+  it "sets where to start and stop before loading, so mpv stops at the end mark by itself" do
+    mpv = serving { |request| ok(request, request["command"] == %w[get_property time-pos] ? 2.5 : nil) }
+    mpv.load("/music/roads.flac", start: 2.5, finish: 192)
+
+    expect(@fake.requests.map { |request| request["command"] }.first(3)).to eq(
+      [%w[set_property start 2.500], %w[set_property end 192.000], ["loadfile", "/music/roads.flac", "replace"]]
+    )
+  end
+
+  it "clears the start and end left over from the last track" do
+    mpv = serving { |request| ok(request, request["command"] == %w[get_property time-pos] ? 0 : nil) }
+    mpv.load("/music/roads.flac")
+
+    expect(@fake.requests.map { |request| request["command"] }.first(2)).to eq(
+      [%w[set_property start none], %w[set_property end none]]
+    )
+  end
+
   it "gives each request a distinct id" do
     mpv = serving { |request| ok(request, nil) }
     3.times { mpv.get("volume") }

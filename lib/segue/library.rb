@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "sqlite3"
+require_relative "cue_store"
 require_relative "paths"
 
 module Segue
@@ -14,6 +15,8 @@ module Segue
   # also what an object store holds them under, so the index stays meaningful
   # when the files are somewhere other than the drive they were scanned from.
   class Library
+    include Segue::CueStore
+
     SCHEMA = <<~SQL
       PRAGMA journal_mode = WAL;
       PRAGMA synchronous = NORMAL;
@@ -26,6 +29,15 @@ module Segue
         title TEXT, artist TEXT, album TEXT, albumartist TEXT,
         length INTEGER, number TEXT, date TEXT,
         size INTEGER, mtime INTEGER, generation INTEGER
+      );
+
+      -- Cue points live apart from the tags, keyed by track key rather than
+      -- id, so a rescan - which rewrites tags and sweeps what has gone - never
+      -- touches them. One row per source, so a mark set by hand and one found
+      -- by listening can both be kept, with the hand-set one winning.
+      CREATE TABLE IF NOT EXISTS cues (
+        key TEXT NOT NULL, name TEXT NOT NULL, source TEXT NOT NULL, seconds REAL NOT NULL,
+        PRIMARY KEY (key, name, source)
       );
 
       CREATE VIRTUAL TABLE IF NOT EXISTS search USING fts5(
