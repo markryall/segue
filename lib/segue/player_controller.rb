@@ -5,6 +5,7 @@ require_relative "controller_state"
 require_relative "cues"
 require_relative "transitions"
 require_relative "handover"
+require_relative "ducking"
 require_relative "live_cues"
 require_relative "library"
 require_relative "paths"
@@ -22,6 +23,7 @@ module Segue
     include Segue::ControllerState
     include Segue::Transitions
     include Segue::LiveCues
+    include Segue::Ducking
 
     def initialize(player: nil, notifiers: nil, clock: -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) })
       @clock = clock
@@ -82,6 +84,7 @@ module Segue
       name = name.to_sym
       return mark(cue) if name == :mark
       return unmark(cue) if name == :unmark
+      return duck if name == :duck
 
       @preferences[name] = true if COMMANDS.include?(name)
     end

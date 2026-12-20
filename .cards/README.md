@@ -2,22 +2,22 @@
 
 # segue
 
-## Todo (5)
+## Todo (4)
 
 - [Show clock and backtiming](show-clock-and-backtiming.toml) — priority: medium · tags: `timing`, `tui` · 🔒 blocked by: Playlist view
-- [Talk-over ducking](talk-over-ducking.toml) — priority: medium · tags: `audio`
 - [Loudness normalisation](loudness-normalisation.toml) — priority: medium · tags: `audio`, `library`
 - [Scheduled events and automation](scheduled-events-and-automation.toml) — priority: low · tags: `automation`, `timing` · 🔒 blocked by: Show clock and backtiming
 - [As-run log](as-run-log.toml) — priority: low · tags: `reporting`
 
-## In Progress (3)
+## In Progress (2)
 
 - [Playlist view](playlist-view.toml) — owner: claudia · priority: high · tags: `playlist`, `tui`
 - [Cue points](cue-points.toml) — owner: claudia · priority: high · tags: `timing`
+
+## Done (3)
+
 - [Cart wall](cart-wall.toml) — owner: claudia · priority: medium · tags: `carts`, `tui`
-
-## Done (1)
-
+- [Talk-over ducking](talk-over-ducking.toml) — owner: claudia · priority: medium · tags: `audio`
 - [Player daemon](player-daemon.toml) — priority: high · tags: `daemon`, `tui`
 
 ## Blocked (0)

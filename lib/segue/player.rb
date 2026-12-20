@@ -18,6 +18,7 @@ module Segue
       @current, @other = @processes.map(&:connect)
       @stopped = nil
       @finishes = {}
+      @level = MAX_VOLUME
     end
 
     def playing?
@@ -57,13 +58,24 @@ module Segue
     # Ramps down and then runs the block, if given, on the fade thread - that
     # keeps "fade out and then pause" in order without the caller waiting.
     def fadeout(&)
-      start_fade([@current, MAX_VOLUME, 0], &)
+      start_fade([@current, :level, 0], &)
     end
 
     def fadein
       @current.set("volume", 0)
       play
-      start_fade([@current, 0, MAX_VOLUME])
+      start_fade([@current, 0, :level])
+    end
+
+    # Dips whatever is playing to a level and holds it there - through
+    # crossfades, pauses and new tracks - until it is brought back up with
+    # MAX_VOLUME. A fade already under way just aims for the new level,
+    # rather than being waited out first.
+    def duck(level, seconds)
+      @level = level
+      return if fading?
+
+      start_fade([@current, @current.get("volume") || MAX_VOLUME, :level], seconds: seconds)
     end
 
     # Loading is done up front and the instances swapped straight away, so the
@@ -77,7 +89,7 @@ module Segue
       @other = outgoing
       @stopped = nil
 
-      start_fade([outgoing, MAX_VOLUME, 0], [incoming, 0, MAX_VOLUME]) { outgoing.command("stop") }
+      start_fade([outgoing, :level, 0], [incoming, 0, :level]) { outgoing.command("stop") }
     end
 
     # Queues the next track on the instance that is playing, to start the
@@ -108,7 +120,7 @@ module Segue
 
     def play(path = nil, start: nil, finish: nil)
       if path
-        @current.set("volume", MAX_VOLUME)
+        @current.set("volume", @level)
         load(@current, path, start, finish)
       elsif @stopped
         load(@current, @stopped[:path], @stopped[:time], @finishes[@current])
@@ -157,19 +169,23 @@ module Segue
     # makes a crossfade a crossfade rather than two sequential fades. Runs off
     # the main thread so the display keeps redrawing and keys keep responding
     # for the five and a half seconds this takes.
-    def start_fade(*ramps, &after)
+    #
+    # :level stands for the level the music is meant to be at, read at every
+    # step, so ducking part way through a fade bends it to the new level.
+    def start_fade(*ramps, seconds: FADE_STEPS * FADE_STEP_SECONDS, &after)
       await_fade
       @fade = Thread.new do
         (0..FADE_STEPS).each do |step|
           ramps.each { |mpv, from, to| mpv.set("volume", level(from, to, step)) }
-          sleep FADE_STEP_SECONDS
+          sleep seconds.to_f / FADE_STEPS
         end
         after&.call
       end
     end
 
     def level(from, to, step)
-      from + (((to - from) * step) / FADE_STEPS)
+      from, to = [from, to].map { |end_of_ramp| end_of_ramp == :level ? @level : end_of_ramp }
+      (from + (((to - from) * step).to_f / FADE_STEPS)).round(1)
     end
   end
 end

@@ -223,6 +223,16 @@ and playing a track.
 
 `segue skip` will fade out the current track and start the next one (unless the queue is empty).
 
+### Talking over the music
+
+`d` in the player (or `segue duck` from another shell) dips the music so you can talk over it, and the same key
+brings it back up. While it's down the player shows `▼ ducked` beside the status. It stays down through a
+crossfade or a new track until you bring it back, so a transition mid-link doesn't blast the next song in at
+full volume.
+
+The dip is 12dB over half a second by default. `duck_db` and `duck_seconds` in `~/.segue/preferences.yml`
+change it. It's set in decibels because mpv's volume is cubic: half volume on mpv is 18dB down, not 6.
+
 ### Optional features
 
 A number of features can be turned on/off while the player is running that will determine certain behaviour:

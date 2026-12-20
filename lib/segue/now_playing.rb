@@ -15,11 +15,18 @@ module Segue
       [
         [0, Segue::Duration.time_of_day(now)],
         [0, "\n"],
-        [0, state[:status].to_s],
+        [0, state[:status].to_s]
+      ] + ducked(state) + [
         [0, "\n"],
         [8, preferences(state)],
         [0, "\n"]
       ] + track_lines(state) + countdowns(state) + marks(state)
+    end
+
+    # Hard to miss, since talking with the music down and forgetting to
+    # bring it back up is the mistake to catch.
+    def ducked(state)
+      state[:ducked] ? [[0, "  "], [11, "▼ ducked"]] : []
     end
 
     def preferences(state)

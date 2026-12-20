@@ -96,10 +96,6 @@ module Segue
     player(Segue::CartWall)
   end
 
-  def self.analyse(args)
-    Segue::Analyser.command(args)
-  end
-
   # Marks the playing track where it has got to, through the daemon.
   def self.mark(name, command = :mark)
     cue = Segue::Cues.name_for(name)
@@ -111,14 +107,6 @@ module Segue
 
   def self.unmark(name)
     mark(name, :unmark)
-  end
-
-  def self.cart(args)
-    Segue::CartCommand.call(args)
-  end
-
-  def self.cue(args)
-    Segue::CueCommand.new.call(args)
   end
 
   # The player with no screen, in the foreground - segue player starts one of
@@ -146,6 +134,12 @@ module Segue
   # what these did before there was a daemon to talk to.
   def self.transport(command)
     Segue::Preferences.new[command] = true unless Segue::Client.command(command)
+  end
+
+  # Toggles talk-over. Only the daemon can duck, so there is nothing to
+  # leave for later when it isn't running.
+  def self.duck
+    puts "the player is not running" unless Segue::Client.command(:duck)
   end
 
   def self.remote(value)

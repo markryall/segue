@@ -57,4 +57,10 @@ RSpec.describe Segue::NowPlaying do
 
     expect(text(state)).to include("in 0:01.2  intro 0:14.5  out 5:00.0\n")
   end
+
+  it "says so beside the status when the music is ducked" do
+    text = described_class.lines({ status: "Now Playing", ducked: true }, Time.now).map(&:last).join
+
+    expect(text).to include("Now Playing  ▼ ducked")
+  end
 end

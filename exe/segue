@@ -12,11 +12,11 @@ case command
 when "add"
   Segue.add(ARGV)
 when "analyse", "analyze"
-  Segue.analyse(ARGV)
+  Segue::Analyser.command(ARGV)
 when "autoplay"
   Segue.autoplay(ARGV.shift)
 when "cart"
-  Segue.cart(ARGV)
+  Segue::CartCommand.call(ARGV)
 when "carts"
   Segue.carts
 when "clear"
@@ -24,7 +24,7 @@ when "clear"
 when "crossfade"
   Segue.crossfade(ARGV.shift)
 when "cue"
-  Segue.cue(ARGV)
+  Segue::CueCommand.new.call(ARGV)
 when "daemon"
   Segue.daemon
 when "history"
@@ -35,6 +35,8 @@ when "mark"
   Segue.mark(ARGV.shift)
 when "unmark"
   Segue.unmark(ARGV.shift)
+when "duck"
+  Segue.duck
 when "pause"
   Segue.pause
 when "play"
@@ -71,6 +73,7 @@ else
   puts "  cart [1-0|next|prev]: fire a cart in the current set, move between sets, or list the set"
   puts "  carts: show the whole cart wall on a screen of its own"
   puts "  clear: clear queue"
+  puts "  duck: dip the music to talk over it, or bring it back up"
   puts "  crossfade on/off: 5 second crossfade when changing tracks"
   puts "  cue id [in|intro|next|outro|out] [time|off]: show or set where a library track starts, hands over and stops"
   puts "  daemon: run the player with no screen, in the foreground (player starts one by itself)"

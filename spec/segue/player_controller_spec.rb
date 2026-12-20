@@ -39,6 +39,8 @@ RSpec.describe Segue::PlayerController, :sandboxed do
 
       def time = @position.round
       def fadein = nil
+      def duck(level, seconds) = (@ducks ||= []) << [level, seconds]
+      def ducks = @ducks || []
 
       def playing? = !@loads.empty?
       def fading? = false
@@ -336,5 +338,29 @@ RSpec.describe Segue::PlayerController, :sandboxed do
     controller.next
 
     expect(controller.state).to include(status: "Now Waiting", track: nil)
+  end
+
+  describe "talk-over" do
+    it "dips the music 12dB by default, which is volume 63 on mpv's cubic scale, and says so" do
+      controller.command(:duck)
+
+      expect(player.ducks).to eq([[63.1, 0.5]])
+      expect(controller.state[:ducked]).to be(true)
+    end
+
+    it "brings it back up with the same command" do
+      2.times { controller.command(:duck) }
+
+      expect(player.ducks.last).to eq([100, 0.5])
+      expect(controller.state[:ducked]).to be(false)
+    end
+
+    it "dips by as much and as fast as the preferences say" do
+      Segue::Preferences.new[:duck_db] = 6
+      Segue::Preferences.new[:duck_seconds] = 1.5
+      controller.command(:duck)
+
+      expect(player.ducks).to eq([[79.4, 1.5]])
+    end
   end
 end

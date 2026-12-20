@@ -1,5 +1,6 @@
 name = "Talk-over ducking"
-status = "todo"
+status = "done"
+owner = "claudia"
 description = """
 One key dips the music so you can talk over it, and the same key brings it back.
 
@@ -10,8 +11,17 @@ One key dips the music so you can talk over it, and the same key brings it back.
 - Ducking survives a crossfade: if a transition happens while ducked, the incoming track comes up to the ducked level, not to full
 
 ## Notes
-- It's mpv volume, the same mechanism the fades use. The fades need to ramp to a target level rather than assuming 0 or `MAX_VOLUME`"""
+- It's mpv volume, the same mechanism the fades use. The fades need to ramp to a target level rather than assuming 0 or `MAX_VOLUME`
+
+## Done (2026-12-21)
+- `d` in the player, or `segue duck`, toggles a dip. The daemon handles it straight away (`Segue::Ducking` in the controller). The screen shows `▼ ducked` beside the status
+- Set in dB (`duck_db`, default 12) with `duck_seconds` (default 0.5) in preferences. Measured live: mpv's volume is cubic (volume 50 is -18dB), so the duck level is worked out as 100·10^(-dB/60), and 12dB gives 63
+- Fades now ramp to a `:level` target that is read at every step, so a crossfade, a fade-in or a new track while ducked comes up to the ducked level. A duck that arrives mid-fade bends the running fade instead of waiting for it
+- Verified live from mpv's own volume: 100, then ducked to 63.1, 31.6/31.6 mid-crossfade, the incoming track settled at 63.1, then back up to 100
+- First `Player` spec (fake mpvs)
+
+Not done: ducking automatically under carts (a cart flag such as `duck: true`) and a mic or voice-activated duck. Both would be follow-up cards"""
 created_at = "2026-12-20T05:39:33.449519Z"
-updated_at = "2026-12-20T05:39:33.449519Z"
+updated_at = "2026-12-20T22:16:10.541516Z"
 tags = ["audio"]
 priority = "medium"

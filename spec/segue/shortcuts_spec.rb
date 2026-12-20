@@ -3,7 +3,7 @@
 RSpec.describe "Segue.shortcuts" do
   it "lists a label for every key the player loop dispatches, plus quit" do
     expect(Segue.shortcuts).to eq(
-      [%w[space pause], %w[n skip], %w[p play], %w[s stop], %w[j/k select], %w[J/K move], %w[x remove],
+      [%w[space pause], %w[n skip], %w[p play], %w[s stop], %w[d duck], %w[j/k select], %w[J/K move], %w[x remove],
        %w[1-0 cart], %w[[/] carts], %w[m mark], %w[M unmark], %w[q leave], ["Q", "shut down"]]
     )
   end

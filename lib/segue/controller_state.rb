@@ -33,7 +33,7 @@ module Segue
     end
 
     def flags
-      FLAGS.to_h { |name| [name, @preferences[name] ? true : false] }
+      FLAGS.to_h { |name| [name, @preferences[name] ? true : false] }.merge(ducked: ducked?)
     end
   end
 end
