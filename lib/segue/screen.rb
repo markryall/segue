@@ -82,8 +82,12 @@ module Segue
     #
     # An arrow key arrives as an escape sequence, all of it at once, so
     # whatever follows an escape straight away belongs to the same key.
-    def key
-      return nil unless @input.wait_readable(POLL_SECONDS)
+    #
+    # Anything passed as wake ends the wait too, without a key - which is how
+    # the player redraws the moment the daemon has something new to show
+    # rather than when the wait runs out.
+    def key(wake: [])
+      return nil unless ready?(wake)
 
       key = @input.getc
       return key unless key == "\e" && @input.wait_readable(0)
@@ -94,6 +98,16 @@ module Segue
     end
 
     private
+
+    # A key already sitting in the input's own buffer is invisible to select,
+    # which only sees the file descriptor, so that is checked for first.
+    def ready?(wake)
+      return @input.wait_readable(POLL_SECONDS) if wake.empty?
+      return true if @input.wait_readable(0)
+
+      readable, = IO.select([@input, *wake], nil, nil, POLL_SECONDS)
+      readable&.include?(@input)
+    end
 
     # [first row, height, width] for each pane. The top pane is as tall as the
     # art, so the list starts in the same place whether or not there is any.

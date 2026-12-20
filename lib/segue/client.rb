@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "json"
 require "rbconfig"
 require "socket"
 require_relative "connection"
@@ -22,6 +23,17 @@ module Segue
       Segue::Connection.new(UNIXSocket.new(path))
     rescue Errno::ENOENT, Errno::ECONNREFUSED
       nil
+    end
+
+    # Sends one command to a running daemon and hangs up, answering whether
+    # there was one to send it to.
+    def command(name, path = Segue::Paths.daemon_socket)
+      socket = UNIXSocket.new(path)
+      socket.write("#{JSON.generate(command: name)}\n")
+      socket.close
+      true
+    rescue Errno::ENOENT, Errno::ECONNREFUSED, Errno::ENOTSOCK, Errno::EPIPE
+      false
     end
 
     # A process group of its own is what keeps the terminal's hangup and

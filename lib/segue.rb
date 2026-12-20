@@ -91,11 +91,11 @@ module Segue
   end
 
   def self.pause
-    Segue::Preferences.new[:pause] = true
+    transport(:pause)
   end
 
   def self.play
-    Segue::Preferences.new[:play] = true
+    transport(:play)
   end
 
   # A screen on the daemon, which is started if it isn't running.
@@ -127,6 +127,13 @@ module Segue
   # Where the collection is served from, for a library that is somewhere other
   # than this machine. Tracks queued from a file rather than found in the
   # library are unaffected - they are always played from where they sit.
+  # Straight to the daemon when one is running, so it is acted on at once.
+  # Otherwise it is left as a flag for whichever player starts next, which is
+  # what these did before there was a daemon to talk to.
+  def self.transport(command)
+    Segue::Preferences.new[command] = true unless Segue::Client.command(command)
+  end
+
   def self.remote(value)
     preferences = Segue::Preferences.new
     preferences[:remote] = OFF.include?(value.to_s.downcase) ? nil : value if value
@@ -179,11 +186,11 @@ module Segue
   end
 
   def self.skip
-    Segue::Preferences.new[:skip] = true
+    transport(:skip)
   end
 
   def self.stop
-    Segue::Preferences.new[:stop] = true
+    transport(:stop)
   end
 
   def self.swap(args)

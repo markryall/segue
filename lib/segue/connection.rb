@@ -23,6 +23,7 @@ module Segue
       @incoming = +""
       @outgoing = +""
       @closed = false
+      @deaf = false
     end
 
     def closed?
@@ -30,7 +31,7 @@ module Segue
     end
 
     def send_message(message)
-      return if @closed
+      return if @closed || @deaf
 
       @outgoing << JSON.generate(message) << "\n"
       return close if @outgoing.bytesize > BACKLOG
@@ -38,14 +39,20 @@ module Segue
       flush
     end
 
+    # A peer that has hung up can still have left something to read - a
+    # command sent just before it went - so a failed write only stops the
+    # writing. The connection closes when the read finds the end.
     def flush
-      until @outgoing.empty? || @closed
+      until @outgoing.empty? || @closed || @deaf
         written = @socket.write_nonblock(@outgoing, exception: false)
         break if written == :wait_writable
 
         @outgoing = @outgoing.byteslice(written..)
       end
-    rescue Errno::EPIPE, Errno::ECONNRESET, IOError
+    rescue Errno::EPIPE, Errno::ECONNRESET
+      @deaf = true
+      @outgoing.clear
+    rescue IOError
       close
     end
 

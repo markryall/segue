@@ -48,6 +48,15 @@ RSpec.describe Segue::Connection do
     expect(far).to be_closed
   end
 
+  it "still reads what a peer sent before it hung up, even after writing to it fails" do
+    near.send_message(command: "skip")
+    pair.first.close
+    far.send_message(type: "state")
+
+    expect(far.receive).to eq([{ command: "skip" }])
+    expect(far).to be_closed
+  end
+
   it "lets go of a peer that stops reading rather than buffering without end" do
     payload = { data: "x" * 65_536 }
     40.times { near.send_message(payload) }

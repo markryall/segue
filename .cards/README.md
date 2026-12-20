@@ -5,21 +5,20 @@
 ## Todo (7)
 
 - [Cue points](cue-points.toml) — priority: high · tags: `timing`
-- [Show clock and backtiming](show-clock-and-backtiming.toml) — priority: medium · tags: `timing`, `tui` · 🔒 blocked by: Playlist view, Player daemon
-- [Cart wall](cart-wall.toml) — priority: medium · tags: `carts`, `tui` · 🔒 blocked by: Player daemon
+- [Show clock and backtiming](show-clock-and-backtiming.toml) — priority: medium · tags: `timing`, `tui` · 🔒 blocked by: Playlist view
+- [Cart wall](cart-wall.toml) — priority: medium · tags: `carts`, `tui`
 - [Talk-over ducking](talk-over-ducking.toml) — priority: medium · tags: `audio`
 - [Loudness normalisation](loudness-normalisation.toml) — priority: medium · tags: `audio`, `library`
 - [Scheduled events and automation](scheduled-events-and-automation.toml) — priority: low · tags: `automation`, `timing` · 🔒 blocked by: Show clock and backtiming
 - [As-run log](as-run-log.toml) — priority: low · tags: `reporting`
 
-## In Progress (2)
+## In Progress (1)
 
 - [Playlist view](playlist-view.toml) — owner: claudia · priority: high · tags: `playlist`, `tui`
-- [Player daemon](player-daemon.toml) — owner: claudia · priority: high · tags: `daemon`, `tui`
 
-## Done (0)
+## Done (1)
 
-_none_
+- [Player daemon](player-daemon.toml) — priority: high · tags: `daemon`, `tui`
 
 ## Blocked (0)
 

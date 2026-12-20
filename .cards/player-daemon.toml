@@ -1,6 +1,5 @@
 name = "Player daemon"
-status = "inprogress"
-owner = "claudia"
+status = "done"
 description = """
 Split the player in two: a background daemon that owns the audio, and screen clients that connect to it and disconnect again.
 
@@ -28,9 +27,17 @@ Done:
 Still to do:
 - `segue pause/play/stop/skip` still set preference flags that the daemon picks up within a tick. Send them over the socket when a daemon is running
 - The client only redraws when its 0.2s key wait times out. Select on the socket and stdin together so state lands the moment it's sent
-- Guard against a `SEGUE_HOME` long enough to push the socket path past the ~104-byte unix limit"""
+- Guard against a `SEGUE_HOME` long enough to push the socket path past the ~104-byte unix limit
+
+## Follow-ups done (2026-12-20)
+- `segue pause/play/stop/skip` go straight to a running daemon over the socket (`Client.command`). With no daemon they still leave the flag for the next player
+- The screen wakes on socket traffic as well as keys (`Screen#key(wake:)`), so state shows the moment it's sent
+- `Paths.daemon_socket` falls back to a per-home socket in the temp dir when the path would pass 103 bytes
+- Fixed a race found along the way: a client that sent a command and hung up could be dropped by a failed state write before its command was read. A failed write now only stops writing, and the connection closes when the read reaches EOF
+
+Known, not fixed: the socket goes away as soon as shutdown starts, but the daemon lives on through its fade-out (up to ~11s if a fade was already running). A `segue player` started in that window starts a second daemon while the first fades out."""
 created_at = "2026-12-20T05:50:45.048541Z"
-updated_at = "2026-12-20T05:54:14.551306Z"
+updated_at = "2026-12-20T10:54:05.825547Z"
 tags = [
     "daemon",
     "tui",

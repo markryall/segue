@@ -109,6 +109,19 @@ RSpec.describe Segue::Daemon do
     expect(next_state(client)).to include(status: "Now Playing")
   end
 
+  describe "Segue::Client.command" do
+    it "hands a command straight to a running daemon" do
+      start
+
+      expect(Segue::Client.command(:skip, @path)).to be(true)
+      expect(eventually { controller.commands.first }).to eq("skip")
+    end
+
+    it "says so when there is no daemon to send it to" do
+      expect(Segue::Client.command(:skip, @path)).to be(false)
+    end
+  end
+
   describe ".running?" do
     it "is false with no socket at all" do
       expect(described_class.running?(@path)).to be(false)

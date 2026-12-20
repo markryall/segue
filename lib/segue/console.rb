@@ -27,7 +27,7 @@ module Segue
         return :lost if @connection.closed?
 
         @screen.render(panes, artwork: @state[:artwork])
-        return :left if press(@screen.key.to_s) == :leave
+        return :left if press(@screen.key(wake: [@connection.socket]).to_s) == :leave
       end
     ensure
       @screen.finish

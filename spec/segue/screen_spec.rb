@@ -253,6 +253,24 @@ RSpec.describe Segue::Screen do
       expect(described_class.new(output: output, input: input).key).to eq("\e")
     end
 
+    it "stops waiting without a key when something it was told to wake for has news" do
+      keyboard, = IO.pipe
+      news, sender = IO.pipe
+      sender.write("x")
+      started = Time.now
+
+      expect(described_class.new(output: output, input: keyboard).key(wake: [news])).to be_nil
+      expect(Time.now - started).to be < 0.1
+    end
+
+    it "still hands back a key when it is also watching something else" do
+      keyboard, typist = IO.pipe
+      news, = IO.pipe
+      typist.write("n")
+
+      expect(described_class.new(output: output, input: keyboard).key(wake: [news])).to eq("n")
+    end
+
     it "waits only as long as a frame" do
       input = instance_double(IO)
       allow(input).to receive(:wait_readable).and_return(nil)
