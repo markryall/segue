@@ -84,6 +84,15 @@ module Segue
       @socket = nil
     end
 
+    # Queues a file to play after the current one, which mpv does without a
+    # gap. Start and end go with the entry, so they can't leak from the file
+    # before it - and need mpv 0.38 or later, which added the index argument
+    # that comes before them.
+    def append(path, start: nil, finish: nil)
+      options = "start=#{seconds_or_none(start&.positive? ? start : nil)},end=#{seconds_or_none(finish)}"
+      command("loadfile", path, "append", -1, options)
+    end
+
     private
 
     def seconds_or_none(seconds)

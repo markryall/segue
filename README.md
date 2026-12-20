@@ -18,7 +18,7 @@ only where VLC happens to be installed in `/Applications`.
 
 ## Installation
 
-`brew install mpv` (or your platform's equivalent) - segue looks for `mpv` on your `PATH`.
+`brew install mpv` (or your platform's equivalent) - segue looks for `mpv` on your `PATH`, and needs 0.38 or later.
 
 `brew install ffmpeg` is required by the `queue` command for extracting tags to place in the queue, and by
 the player for pulling album art out of a track.
@@ -107,11 +107,17 @@ A track from the library can carry marks that say how it's played on air:
 `segue cue 4f0` shows a track's marks, `segue cue 4f0 intro 0:14.5` sets one and `segue cue 4f0 intro off`
 clears it. Times are seconds or minutes and seconds, with fractions if you want them.
 
-`segue analyse` listens to every track in the index that it hasn't listened to yet, and works out the marks
-from how loud the track is along the way: cue in past any leading silence, cue out before any trailing silence,
-and start next where a fading ending drops well below the body of the track (never more than ten seconds before
-the end). `segue analyse 4f0-4f9` listens to just those tracks again. A mark set by hand always wins over one it
-found, and clearing the hand-set one brings the found one back.
+A start-next mark at the very end - within a second of cue out - means the next track starts as this one stops,
+and that handover is a cut rather than a crossfade: the next track comes in at full volume with no gap, which is
+what a song that stops dead wants. With crossfading turned off every track is followed that way, so an album
+plays back to back without gaps. A skip always fades out, whatever the ending.
+
+`segue analyse` listens to every track in the index that it hasn't listened to yet, and works out the marks from
+how loud the track is along the way: cue in past any leading silence, cue out before any trailing silence, and
+start next where a fading ending drops well below the body of the track (never more than ten seconds before the
+end) - or right at the end for a track that stops dead, so it cuts. `segue analyse 4f0-4f9` listens to just those
+tracks again. A mark set by hand always wins over one it found, and clearing the hand-set one brings the found one
+back.
 
 It has to decode every track from end to end, so a whole collection takes hours. It runs one ffmpeg per core,
 writes each track as it finishes, and picks up where it left off when run again, so it's fine to stop it with

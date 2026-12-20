@@ -10,24 +10,24 @@ RSpec.describe Segue::Analysis do
   silent = -Float::INFINITY
 
   describe ".cues" do
-    it "marks nothing for a track that is sound from end to end with a hard ending" do
-      expect(described_class.cues(curve([180, -20]))).to eq({})
+    it "starts the next track as a hard ending stops, so the handover is a cut" do
+      expect(described_class.cues(curve([180, -20]))).to eq(segue: 180.0)
     end
 
     it "cues in past leading silence" do
-      expect(described_class.cues(curve([1.5, silent], [180, -20]))).to eq(cue_in: 1.5)
+      expect(described_class.cues(curve([1.5, silent], [180, -20]))).to include(cue_in: 1.5)
     end
 
     it "cues out before trailing silence" do
-      expect(described_class.cues(curve([180, -20], [3, silent]))).to eq(cue_out: 180.0)
+      expect(described_class.cues(curve([180, -20], [3, silent]))).to eq(cue_out: 180.0, segue: 180.0)
     end
 
     it "leaves out a trim too short to matter" do
-      expect(described_class.cues(curve([0.1, silent], [180, -20], [0.1, silent]))).to eq({})
+      expect(described_class.cues(curve([0.1, silent], [180, -20], [0.1, silent])).keys).to eq([:segue])
     end
 
     it "counts encoder hiss below the silence floor as silence" do
-      expect(described_class.cues(curve([2, -70], [180, -20]))).to eq(cue_in: 2.0)
+      expect(described_class.cues(curve([2, -70], [180, -20]))).to include(cue_in: 2.0)
     end
 
     it "starts the next track where the ending fades below the body" do
@@ -42,8 +42,18 @@ RSpec.describe Segue::Analysis do
       expect(marks[:segue]).to eq(170.0)
     end
 
-    it "leaves a short tail to the crossfade" do
-      expect(described_class.cues(curve([180, -20], [0.5, -40]))).to eq({})
+    it "takes a tail too short to fade over as a hard ending" do
+      expect(described_class.cues(curve([180, -20], [0.5, -40]))).to eq(segue: 180.5)
+    end
+
+    it "keeps a quiet recording's fade out of the silence it ends in" do
+      marks = described_class.cues(curve([180, -42], [2, -48], [2, -56], [1, -65], [2, silent]))
+
+      expect(marks).to eq(segue: 182.0, cue_out: 185.0)
+    end
+
+    it "still treats hiss as silence in a track of ordinary loudness" do
+      expect(described_class.cues(curve([2, -60], [180, -20]))).to include(cue_in: 2.0)
     end
 
     it "marks nothing for a track that is silent throughout" do

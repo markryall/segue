@@ -17,6 +17,11 @@ module Segue
     ALIASES = { "in" => :cue_in, "intro" => :intro, "next" => :segue, "segue" => :segue,
                 "outro" => :outro, "out" => :cue_out }.freeze
 
+    # A start-next mark this close to the end means the next track starts as
+    # this one stops. Tag lengths are whole seconds and a listen measures to
+    # the tenth, so the two never quite agree on where the end is.
+    CUT_WITHIN = 1.0
+
     attr_reader :marks
 
     def self.name_for(text)
@@ -71,6 +76,13 @@ module Segue
       return finish if overlap.zero?
 
       (@marks[:segue] || (finish - overlap)).clamp(start, finish)
+    end
+
+    # Whether the next track cuts in rather than fading up: when it starts as
+    # this one stops - a hard ending, with nothing to fade over.
+    def cut?
+      segue = @marks[:segue]
+      segue ? segue >= finish - CUT_WITHIN : false
     end
 
     # How long the track is on air before the next one takes over.

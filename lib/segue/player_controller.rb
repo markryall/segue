@@ -3,6 +3,8 @@
 require_relative "artwork"
 require_relative "controller_state"
 require_relative "cues"
+require_relative "transitions"
+require_relative "handover"
 require_relative "library"
 require_relative "paths"
 require_relative "player"
@@ -17,10 +19,10 @@ require_relative "source"
 module Segue
   class PlayerController
     include Segue::ControllerState
+    include Segue::Transitions
 
-    CROSSFADE_TRIGGER_SECONDS = 5
-
-    def initialize(player: nil, notifiers: nil)
+    def initialize(player: nil, notifiers: nil, clock: -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) })
+      @clock = clock
       @player = player || Segue::Player.new
       @preferences = Segue::Preferences.new
       @queue = Segue::Queue.new
@@ -56,11 +58,6 @@ module Segue
       return now unless @track && @player.playing?
 
       now + [@cues.handover(overlap) - @player.position, 0].max
-    end
-
-    # How much of each track's ending the next one plays over.
-    def overlap
-      @preferences.crossfade? ? CROSSFADE_TRIGGER_SECONDS : 0
     end
 
     def cleanup
@@ -106,6 +103,7 @@ module Segue
 
     def on_play
       @suspended = false
+      @handover&.reset
       @player.fadein
       @notifiers.track_resumed(@track, @player.time)
       when_playing_track
@@ -113,11 +111,15 @@ module Segue
 
     def when_playing
       return on_skip if @preferences.skip?
-      return on_crossfade if @preferences.crossfade? && @player.position >= @cues.handover(overlap)
+      return on_followed if @following && @player.followed?
+      return on_follow if follow_due?
+      return on_crossfade if crossfade_due?
 
       when_playing_track
     end
 
+    # A skip always fades out, whatever the track's ending - it is being
+    # taken off part way through, not reaching its end.
     def on_skip
       @notifiers.track_suspended
       advance
@@ -129,7 +131,7 @@ module Segue
     end
 
     def advance
-      @track = @queue.next
+      @track = take_next
       unless @track
         @player.fadeout
         return when_empty
@@ -150,6 +152,7 @@ module Segue
     # only the first track of a session waits for its own.
     def started
       @cues = cues_for(@track)
+      @handover = Segue::Handover.new(@cues, @clock)
       @artwork = Segue::Artwork.for(@track)
       @notifiers.track_started(@track, @artwork)
       @prefetch = Segue::Prefetch.call(Segue::Queue.peek) unless @prefetch&.alive?
@@ -157,7 +160,7 @@ module Segue
 
     def when_auto
       @notifiers.track_finished(@track)
-      @track = @queue.next
+      @track = take_next
       return when_empty unless @track
 
       started

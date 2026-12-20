@@ -12,8 +12,14 @@ module Segue
     module_function
 
     WINDOW = 0.1
-    # Below this is silence, whatever the track does elsewhere.
+    # Below this is silence in a track of ordinary loudness. A quiet recording
+    # gets a floor this far under its body instead, or its fade would count
+    # as silence long before it had finished.
     SILENCE_DB = -50.0
+    QUIET_RANGE_DB = 30.0
+    # Anything above this counts towards working out how loud the body is -
+    # it leaves out digital silence and nothing else.
+    AUDIBLE_DB = -90.0
     # The ending has started once a track falls this far below its body.
     FADE_DB = 12.0
     # Shorter than these is not worth a mark.
@@ -46,10 +52,15 @@ module Segue
 
     # Marks for whatever the curve shows: cue in past leading silence, cue out
     # before trailing silence, and start next where the ending fades below
-    # the body of the track. A mark that would make no difference is left out.
+    # the body of the track - or, when it doesn't fade, right at the end, which
+    # makes the handover a cut. A trim that would make no difference is left
+    # out.
     def cues(levels)
-      sound = levels.select { |_, level| level >= SILENCE_DB }
-      return {} if sound.empty?
+      body = body(levels)
+      return {} unless body
+
+      floor = [SILENCE_DB, body - QUIET_RANGE_DB].min
+      sound = levels.select { |_, level| level >= floor }
 
       first = sound.first.first
       last = sound.last.first + WINDOW
@@ -57,16 +68,21 @@ module Segue
       marks = {}
       marks[:cue_in] = first if first >= MIN_TRIM
       marks[:cue_out] = last if length - last >= MIN_TRIM
-      fade = fade_start(sound, last)
-      marks[:segue] = fade if fade
+      # No fade is a hard ending, and the next track starts as this one stops.
+      marks[:segue] = fade_start(sound, last, body - FADE_DB) || last
       marks.transform_values { |seconds| seconds.round(2) }
     end
 
-    # The body is the median of the windows with sound in them. Walking back
-    # from the end, the fade starts after the last window still near that.
-    def fade_start(sound, last)
-      levels = sound.map(&:last).sort
-      threshold = levels[levels.length / 2] - FADE_DB
+    # How loud the track is for most of it: the median of every window that
+    # isn't digital silence.
+    def body(levels)
+      audible = levels.map(&:last).select { |level| level > AUDIBLE_DB }.sort
+      audible[audible.length / 2] unless audible.empty?
+    end
+
+    # Walking back from the end, the fade starts after the last window still
+    # near the body.
+    def fade_start(sound, last, threshold)
       loud = sound.reverse.find { |_, level| level >= threshold }
       return unless loud
 

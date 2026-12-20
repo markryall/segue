@@ -23,6 +23,14 @@ RSpec.describe Segue::PlayerController, :sandboxed do
         @position = start.to_f
       end
 
+      attr_accessor :moved_on
+
+      def follow(path, start: nil, finish: nil)
+        @loads << { how: :follow, path: path, start: start, finish: finish }
+      end
+
+      def followed? = @moved_on
+
       def playing? = !@loads.empty?
       def fading? = false
       def fadeout = nil
@@ -31,7 +39,8 @@ RSpec.describe Segue::PlayerController, :sandboxed do
   end
 
   let(:notifiers) { instance_double(Segue::Notifiers, track_started: nil, track_finished: nil, track_suspended: nil) }
-  let(:controller) { described_class.new(player: player, notifiers: notifiers) }
+  let(:now) { [100.0] }
+  let(:controller) { described_class.new(player: player, notifiers: notifiers, clock: -> { now.first }) }
   let(:library) { Segue::Library.new }
 
   before do
@@ -113,5 +122,144 @@ RSpec.describe Segue::PlayerController, :sandboxed do
     player.position = 100
 
     expect(controller.next_start(now)).to eq(now + 50)
+  end
+
+  it "queues the next track on the same instance a little before a hard ending" do
+    library.set_cue("one.mp3", :segue, 200)
+    library.set_cue("two.mp3", :cue_in, 1.5)
+    enqueue("one")
+    enqueue("two")
+    controller.next
+    player.position = 197
+    controller.next
+    expect(player.loads.length).to eq(1)
+
+    player.position = 198
+    controller.next
+    expect(player.loads.last).to include(how: :follow, path: end_with("two.mp3"), start: 1.5)
+  end
+
+  it "takes the followed track as playing once mpv has moved on to it" do
+    library.set_cue("one.mp3", :segue, 200)
+    enqueue("one")
+    enqueue("two")
+    controller.next
+    player.position = 198.5
+    controller.next
+    player.moved_on = true
+    player.position = 0.2
+    controller.next
+
+    expect(controller.state[:track]).to include(title: "two")
+    expect(notifiers).to have_received(:track_finished).with(include(title: "one"))
+  end
+
+  it "follows rather than crossfades every track when crossfading is off" do
+    Segue::Preferences.new[:crossfade] = false
+    enqueue("one")
+    enqueue("two")
+    controller.next
+    player.position = 198.5
+    controller.next
+
+    expect(player.loads.last).to include(how: :follow)
+  end
+
+  it "plays the followed track next if mpv never got to it" do
+    library.set_cue("one.mp3", :segue, 200)
+    enqueue("one")
+    enqueue("two")
+    enqueue("three")
+    controller.next
+    player.position = 198.5
+    controller.next
+    allow(player).to receive(:playing?).and_return(false)
+    controller.next
+
+    expect(player.loads.last).to include(how: :play, path: end_with("two.mp3"))
+  end
+
+  it "does not take a stall part way through a track for its end" do
+    library.set_cue("one.mp3", :segue, 150)
+    enqueue("one")
+    enqueue("two")
+    controller.next
+    player.position = 100
+    controller.next
+    now[0] += 60
+    controller.next
+
+    expect(player.loads.length).to eq(1)
+  end
+
+  it "crossfades a mark in the last moments, when the position stops short of it" do
+    library.set_cue("one.mp3", :segue, 150)
+    enqueue("one")
+    enqueue("two")
+    controller.next
+    player.position = 149.7
+    controller.next
+    now[0] += 0.35
+    controller.next
+
+    expect(player.loads.last).to include(how: :crossfade)
+  end
+
+  it "fades out a skip even from a track with a hard ending" do
+    library.set_cue("one.mp3", :segue, 200)
+    enqueue("one")
+    enqueue("two")
+    controller.next
+    controller.command(:skip)
+    controller.next
+
+    expect(player.loads.last).to include(how: :crossfade, path: end_with("two.mp3"))
+  end
+
+  it "skips to the track already queued to follow rather than past it" do
+    library.set_cue("one.mp3", :segue, 200)
+    enqueue("one")
+    enqueue("two")
+    enqueue("three")
+    controller.next
+    player.position = 198.5
+    controller.next
+    controller.command(:skip)
+    controller.next
+
+    expect(player.loads.last).to include(how: :crossfade, path: end_with("two.mp3"))
+  end
+
+  it "says how long until the next handover, so the daemon can wake for it" do
+    library.set_cue("one.mp3", :segue, 150)
+    enqueue("one")
+    controller.next
+    player.position = 149.7
+
+    expect(controller.wake_in).to be_within(0.001).of(0.3)
+  end
+
+  it "counts down to the handover by the clock while the position stands still" do
+    library.set_cue("one.mp3", :segue, 150)
+    enqueue("one")
+    controller.next
+    player.position = 149.7
+    controller.wake_in
+    now[0] += 0.2
+
+    expect(controller.wake_in).to be_within(0.001).of(0.1)
+  end
+
+  it "wakes in time to queue the next track ahead of a hard ending" do
+    library.set_cue("one.mp3", :segue, 200)
+    enqueue("one")
+    controller.next
+    player.position = 197.5
+
+    expect(controller.wake_in).to be_within(0.001).of(0.5)
+  end
+
+  it "has no handover to wake for when nothing is playing" do
+    expect(controller.wake_in).to be_nil
   end
 end

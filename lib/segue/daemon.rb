@@ -12,6 +12,7 @@ module Segue
   # screens can watch it, come and go, or crash, and the music carries on.
   class Daemon
     TICK = 0.2
+    MIN_WAIT = 0.01
     STOP_SIGNALS = %w[TERM INT].freeze
 
     class AlreadyRunning < StandardError; end
@@ -82,9 +83,15 @@ module Segue
     end
 
     def wait
-      readable, = IO.select([@server, *@clients.map(&:socket)], nil, nil, TICK)
+      readable, = IO.select([@server, *@clients.map(&:socket)], nil, nil, timeout)
       (readable || []).each { |io| io == @server ? accept : hear(io) }
       @clients.reject!(&:closed?)
+    end
+
+    # A tick, or sooner when a handover is due before then.
+    def timeout
+      wake = @controller.respond_to?(:wake_in) ? @controller.wake_in : nil
+      wake ? wake.clamp(MIN_WAIT, TICK) : TICK
     end
 
     def accept

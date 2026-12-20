@@ -54,6 +54,28 @@ RSpec.describe Segue::Cues do
     end
   end
 
+  describe "#cut?" do
+    it "cuts when the next track starts as this one stops" do
+      expect(described_class.new(200, segue: 200).cut?).to be(true)
+    end
+
+    it "cuts when the start-next mark is within a second of cue out, since tag lengths are whole seconds" do
+      expect(described_class.new(200, cue_out: 180.4, segue: 179.6).cut?).to be(true)
+    end
+
+    it "crossfades when the start-next mark is earlier, over a fade" do
+      expect(described_class.new(200, segue: 190).cut?).to be(false)
+    end
+
+    it "crossfades a track with no start-next mark, as segue always has" do
+      expect(described_class.new(200).cut?).to be(false)
+    end
+
+    it "hands over at the end for a cut, crossfading or not" do
+      expect(described_class.new(200, segue: 200).handover(5)).to eq(200)
+    end
+  end
+
   describe ".parse" do
     it "reads seconds, minutes and fractions" do
       expect(%w[14 14.5 1:02 1:02.5].map { |text| described_class.parse(text) }).to eq([14.0, 14.5, 62.0, 62.5])

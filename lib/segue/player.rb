@@ -82,6 +82,26 @@ module Segue
       start_fade([outgoing, MAX_VOLUME, 0], [incoming, 0, MAX_VOLUME]) { outgoing.command("stop") }
     end
 
+    # Queues the next track on the instance that is playing, to start the
+    # moment this one stops - mpv joins the two without a gap, which nothing
+    # watching the position from outside could manage. For a hard ending,
+    # where fading the next track up would only make its opening quiet, and
+    # for playing tracks back to back with crossfading off.
+    def follow(path, start: nil, finish: nil)
+      @current.append(path, start: start, finish: finish)
+      @following = finish || :end
+    end
+
+    # Whether mpv has moved on to the track queued to follow - once it has,
+    # it is where the instance stops that matters.
+    def followed?
+      return false unless @following && @current.get("playlist-pos").to_i >= 1
+
+      @finishes[@current] = @following == :end ? nil : @following
+      @following = nil
+      true
+    end
+
     def play(path = nil, start: nil, finish: nil)
       if path
         @current.set("volume", MAX_VOLUME)
@@ -121,6 +141,7 @@ module Segue
     # over at every crossfade.
     def load(mpv, path, start, finish)
       @finishes[mpv] = finish
+      @following = nil
       mpv.load(path, start: start, finish: finish)
     end
 

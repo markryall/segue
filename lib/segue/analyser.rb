@@ -16,7 +16,8 @@ module Segue
   # already done, and the next run carries on from there.
   class Analyser
     # Bump this when the analysis changes, and every track is due again.
-    VERSION = 1
+    # 2: a hard ending is marked to start the next track as it stops.
+    VERSION = 2
     PROGRESS_SECONDS = 10
 
     # Every track not yet listened to, or just the ids given, listened to

@@ -62,6 +62,14 @@ RSpec.describe Segue::Daemon do
     expect(next_state(client)).to eq(type: "state", status: "Now Playing", remaining: 42)
   end
 
+  it "comes round sooner than a tick when a handover is due before then" do
+    controller.define_singleton_method(:wake_in) { 0.02 }
+    start
+    sleep 0.5
+
+    expect(controller.ticks).to be > 15
+  end
+
   it "keeps the controller ticking with nobody connected" do
     start
 
