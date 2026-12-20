@@ -31,15 +31,6 @@ module Segue
         size INTEGER, mtime INTEGER, generation INTEGER
       );
 
-      -- Cue points live apart from the tags, keyed by track key rather than
-      -- id, so a rescan - which rewrites tags and sweeps what has gone - never
-      -- touches them. One row per source, so a mark set by hand and one found
-      -- by listening can both be kept, with the hand-set one winning.
-      CREATE TABLE IF NOT EXISTS cues (
-        key TEXT NOT NULL, name TEXT NOT NULL, source TEXT NOT NULL, seconds REAL NOT NULL,
-        PRIMARY KEY (key, name, source)
-      );
-
       CREATE VIRTUAL TABLE IF NOT EXISTS search USING fts5(
         title, artist, album, albumartist,
         content = 'tracks', content_rowid = 'id', tokenize = 'unicode61'
@@ -86,6 +77,7 @@ module Segue
       @db = SQLite3::Database.new(path)
       @db.results_as_hash = true
       @db.execute_batch SCHEMA
+      @db.execute_batch CUE_SCHEMA
     end
 
     def root
@@ -192,7 +184,9 @@ module Segue
         title: row["title"],
         artist: row["artist"],
         album: row["album"],
-        length: row["length"]
+        length: row["length"],
+        size: row["size"],
+        mtime: row["mtime"]
       }
     end
   end

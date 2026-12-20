@@ -6,6 +6,25 @@ module Segue
   # never touches. Expects @db, which the library includes it beside.
   module CueStore
     MANUAL = "manual"
+    DETECTED = "detected"
+
+    CUE_SCHEMA = <<~SQL
+      -- Cue points live apart from the tags, keyed by track key rather than
+      -- id, so a rescan - which rewrites tags and sweeps what has gone - never
+      -- touches them. One row per source, so a mark set by hand and one found
+      -- by listening can both be kept, with the hand-set one winning.
+      CREATE TABLE IF NOT EXISTS cues (
+        key TEXT NOT NULL, name TEXT NOT NULL, source TEXT NOT NULL, seconds REAL NOT NULL,
+        PRIMARY KEY (key, name, source)
+      );
+
+      -- Which files have been listened to, and as they were then: a file whose
+      -- size or mtime has changed since, or one analysed by an older version
+      -- of the analysis, is due again.
+      CREATE TABLE IF NOT EXISTS analysis (
+        key TEXT PRIMARY KEY, size INTEGER, mtime INTEGER, version INTEGER NOT NULL
+      );
+    SQL
 
     # The marks for each key asked about, a hand-set mark taking the place of
     # a detected one. Keys with no marks are left out.
@@ -35,6 +54,32 @@ module Segue
         INSERT INTO cues (key, name, source, seconds) VALUES (?, ?, ?, ?)
         ON CONFLICT(key, name, source) DO UPDATE SET seconds = excluded.seconds
       SQL
+    end
+
+    # What a listen found replaces whatever the last one did, all at once, so
+    # a mark that is no longer there doesn't linger. Hand-set marks are left
+    # alone.
+    def record_analysis(track, marks, version)
+      transaction do
+        @db.execute "DELETE FROM cues WHERE key = ? AND source = ?", [track[:key], DETECTED]
+        marks.each { |name, seconds| set_cue(track[:key], name, seconds, source: DETECTED) }
+        @db.execute <<~SQL, [track[:key], track[:size], track[:mtime], version]
+          INSERT INTO analysis (key, size, mtime, version) VALUES (?, ?, ?, ?)
+          ON CONFLICT(key) DO UPDATE SET size = excluded.size, mtime = excluded.mtime, version = excluded.version
+        SQL
+      end
+    end
+
+    # Tracks never listened to, changed since, or analysed by an older
+    # version - with the size and mtime they have now, to record against.
+    def unanalysed(version)
+      rows = @db.execute <<~SQL, [version]
+        SELECT tracks.* FROM tracks LEFT JOIN analysis ON analysis.key = tracks.key
+        WHERE analysis.key IS NULL OR analysis.version < ?
+          OR analysis.size IS NOT tracks.size OR analysis.mtime IS NOT tracks.mtime
+        ORDER BY tracks.id
+      SQL
+      rows.map { |row| track(row) }
     end
 
     def clear_cue(key, name, source: MANUAL)

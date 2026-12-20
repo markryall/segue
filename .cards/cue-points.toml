@@ -30,8 +30,20 @@ Done, first slice:
 Still to do:
 - Silence detection: a separate, resumable pass (`ffmpeg silencedetect`) that writes `detected` cue in, cue out and start next. Probably shares a decode pass with loudness normalisation
 - Marking live from the player: a key that drops a mark at the current position of the playing track
-- Cues for tracks queued from a path (no library key)"""
+- Cues for tracks queued from a path (no library key)
+
+## Silence detection (2026-12-21)
+Done:
+- `Segue::Analysis`: one ffmpeg decode (mono 8kHz, astats RMS per 0.1s window) gives a level curve. Marks come from the curve: cue in past leading silence (< -50 dB), cue out before trailing silence, and start next where the ending falls 12 dB below the median body level, capped at 10s before cue out. Trims under 0.2s and fades under 1s are ignored
+- `segue analyse [ids]`: parallel (one ffmpeg per core), resumable, writes each result as it lands. The `analysis` table records the size, mtime and version each track was analysed at, so changed files and a bumped `Analyser::VERSION` are redone. Detected marks are replaced as a set, and hand-set ones are never touched
+- Tried on 16 random tracks streamed from B2: 1.7 tracks/s (~7h for the collection over the network), 15 got cues, and the marks look sensible
+
+Follow-ups found:
+- **Hard endings**: a track that stops dead gets a cue out but no start next, so the crossfade still starts 5s before cue out and talks over the ending. It wants a *cut* transition, where the next track starts at full volume at cue out. That means per-transition fade shapes in `Player#crossfade`. The analysis already knows which tracks end hard (cue out with no start next, or no marks at all)
+- Loudness: the same curve could give integrated loudness for the normalisation card, but proper LUFS wants `ebur128`. Add it to the same filter chain and bump `VERSION` rather than adding a second pass
+
+- Analysis reads only the local collection (`root + key`) and ignores the remote setting, because analysing reads every byte: over B2 that's the whole collection downloaded, and a dead rclone server would have marked every track done with no cues. It refuses to start when the scanned root isn't there, and doesn't record a failed read when the file disappeared mid-read (a drive unplugged during the run)"""
 created_at = "2026-12-20T05:39:33.423886Z"
-updated_at = "2026-12-20T21:16:05.303330Z"
+updated_at = "2026-12-20T21:22:50.639065Z"
 tags = ["timing"]
 priority = "high"

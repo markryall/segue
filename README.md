@@ -107,6 +107,20 @@ A track from the library can carry marks that say how it's played on air:
 `segue cue 4f0` shows a track's marks, `segue cue 4f0 intro 0:14.5` sets one and `segue cue 4f0 intro off`
 clears it. Times are seconds or minutes and seconds, with fractions if you want them.
 
+`segue analyse` listens to every track in the index that it hasn't listened to yet, and works out the marks
+from how loud the track is along the way: cue in past any leading silence, cue out before any trailing silence,
+and start next where a fading ending drops well below the body of the track (never more than ten seconds before
+the end). `segue analyse 4f0-4f9` listens to just those tracks again. A mark set by hand always wins over one it
+found, and clearing the hand-set one brings the found one back.
+
+It has to decode every track from end to end, so a whole collection takes hours. It runs one ffmpeg per core,
+writes each track as it finishes, and picks up where it left off when run again, so it's fine to stop it with
+ctrl-c. A track whose file has changed since is listened to again.
+
+It only ever reads the collection from where it was scanned - never from a remote one, since listening means
+reading every byte - and does nothing when that isn't there, so run it with the drive attached. A track that
+can't be found is left for the next run rather than marked as done.
+
 Marks are kept in the index against the track rather than in the queue, so a rescan leaves them alone, and one
 set while a track is waiting in the queue still counts when it plays. The playlist's start times and lengths
 come from them too. Tracks queued from a path rather than from the index have no marks.

@@ -2,6 +2,8 @@
 
 require "rainbow"
 require_relative "segue/version"
+require_relative "segue/analyser"
+require_relative "segue/analysis"
 require_relative "segue/artwork"
 require_relative "segue/duration"
 require_relative "segue/ids"
@@ -112,6 +114,10 @@ module Segue
   # The player with no screen, in the foreground - segue player starts one of
   # these in the background by itself, so this is mostly for seeing what it
   # says while it runs.
+  def self.analyse(args)
+    Segue::Analyser.command(args)
+  end
+
   def self.cue(args)
     Segue::CueCommand.new.call(args)
   end

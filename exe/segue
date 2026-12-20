@@ -11,6 +11,8 @@ command = ARGV.shift
 case command
 when "add"
   Segue.add(ARGV)
+when "analyse", "analyze"
+  Segue.analyse(ARGV)
 when "autoplay"
   Segue.autoplay(ARGV.shift)
 when "clear"
@@ -56,6 +58,7 @@ when "version"
 else
   puts "Unknown command \"#{command}\":"
   puts "  add ids: queue tracks by their library id, as shown by search"
+  puts "  analyse [ids]: listen to library tracks and find their cue points (all not yet done, or the ids given)"
   puts "  autoplay on/off: continue playing tracks or stop at the end of current track"
   puts "  clear: clear queue"
   puts "  crossfade on/off: 5 second crossfade when changing tracks"
