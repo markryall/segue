@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "cart_strip"
 require_relative "client"
 require_relative "cue_command"
 require_relative "now_playing"
@@ -48,9 +49,18 @@ module Segue
       return if key.empty?
       return choose_cue(key) if @mode
       return send(SPECIAL[key]) if SPECIAL.key?(key)
+      return @playlist.send(Segue::PLAYLIST_KEYS[key]) if Segue::PLAYLIST_KEYS.key?(key)
 
-      @connection.send_message(command: Segue::KEYS[key]) if Segue::KEYS.key?(key)
-      @playlist.send(Segue::PLAYLIST_KEYS[key]) if Segue::PLAYLIST_KEYS.key?(key)
+      message = command_for(key)
+      @connection.send_message(message) if message
+    end
+
+    # What a key asks of the daemon, if anything.
+    def command_for(key)
+      return { command: "cart", key: key } if Segue::CART_KEYS.include?(key)
+      return { command: "cart_set", step: Segue::CART_SET_KEYS[key] } if Segue::CART_SET_KEYS.key?(key)
+
+      { command: Segue::KEYS[key] } if Segue::KEYS.key?(key)
     end
 
     def leave
@@ -101,7 +111,8 @@ module Segue
 
     def panes
       first_start = @state[:next_start] && Time.at(@state[:next_start])
-      list = @playlist.lines(@screen.list_rows, first_start: first_start, overlap: @state[:overlap].to_i)
+      list = Segue::CartStrip.lines(@state) +
+             @playlist.lines(@screen.list_rows - 1, first_start: first_start, overlap: @state[:overlap].to_i)
       { top: Segue::NowPlaying.lines(@state), list: list, footer: footer }
     end
   end

@@ -1,5 +1,6 @@
 name = "Cart wall"
-status = "todo"
+status = "inprogress"
+owner = "claudia"
 description = """
 A grid of short sounds (jingles, station IDs, stingers, beds) fired from a single key, played over whatever is on air.
 
@@ -12,9 +13,24 @@ A grid of short sounds (jingles, station IDs, stingers, beds) fired from a singl
 
 ## Notes
 - A third mpv instance (or a small pool for overlapping carts), driven the same way as the decks in `lib/segue/player.rb`
-- Cart keys need their own mode or a modifier so they don't collide with the transport keys (space, s, p, n, q)"""
+- Cart keys need their own mode or a modifier so they don't collide with the transport keys (space, s, p, n, q)
+
+## Progress (2026-12-21)
+Agreed design: digits 1-0 fire, the same key stops (beds loop until stopped), `[`/`]` switch sets, ten carts a set.
+
+Done, first slice:
+- `Segue::CartSets`: yaml sets in `SEGUE_HOME/carts/*.yml` in file-name order. Each cart has file (relative to the set), label and loop, or is just a bare file name. Unreadable sets are skipped with a warning in the log
+- `Segue::Carts` in the daemon: a pool of up to 4 mpv instances started the first time a cart fires. The oldest playing cart gives way when the pool is full. The same key stops a cart with a quick fade. The current set is remembered by name in preferences, and sets are reloaded from disk every 2s so edits show without a restart
+- Commands: `cart` (key) and `cart_set` (step) over the socket. Digits and `[`/`]` in the player, and `segue cart [1-0|next|prev]`, where no argument lists the current set and flags missing files and loops
+- `Segue::CartStrip`: one line above the playlist with the set name, its position among the sets, and the carts playing with time left
+- Verified live: fired from the screen and the CLI, three overlapping on separate mpvs, a finished cart dropped off, a bed stopped with its key, sets switched, and shutdown took the cart pool with it
+- Found and fixed in the live run: resuming after a stop with nothing loaded crashed the daemon (`loadfile` of nil, then showing a missing track). The daemon now logs and survives any error in a tick, once per distinct error, because dead air is worse than a missed tick
+
+Still to do:
+- `segue carts`: the full wall as its own screen (a grid of all ten with labels and lengths, playing ones lit with countdowns), a second client of the daemon
+- Ducking music under carts (waits on the ducking card), and logging carts in the as-run log"""
 created_at = "2026-12-20T05:39:33.443041Z"
-updated_at = "2026-12-20T05:50:45.054883Z"
+updated_at = "2026-12-20T22:06:46.206Z"
 tags = [
     "carts",
     "tui",

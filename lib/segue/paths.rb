@@ -59,6 +59,11 @@ module Segue
       File.join(home, "player.log")
     end
 
+    # Cart sets, one yaml file each.
+    def carts
+      File.join(home, "carts").tap { |path| FileUtils.mkdir_p path }
+    end
+
     def queue
       File.join(home, "queue").tap { |path| FileUtils.mkdir_p path }
     end

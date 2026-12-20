@@ -111,7 +111,7 @@ module Segue
       @handover&.reset
       @player.fadein
       @notifiers.track_resumed(@track, @player.time)
-      when_playing_track
+      @track ? when_playing_track : when_empty
     end
 
     def when_playing

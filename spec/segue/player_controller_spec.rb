@@ -37,6 +37,9 @@ RSpec.describe Segue::PlayerController, :sandboxed do
         @finish = finish
       end
 
+      def time = @position.round
+      def fadein = nil
+
       def playing? = !@loads.empty?
       def fading? = false
       def fadeout = nil
@@ -323,5 +326,15 @@ RSpec.describe Segue::PlayerController, :sandboxed do
     controller.next
 
     expect(controller.state[:markable]).to be(false)
+  end
+
+  it "waits rather than falling over when played after a stop with nothing queued" do
+    allow(notifiers).to receive(:track_resumed)
+    controller.command(:stop)
+    controller.next
+    controller.command(:play)
+    controller.next
+
+    expect(controller.state).to include(status: "Now Waiting", track: nil)
   end
 end

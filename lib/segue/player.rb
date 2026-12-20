@@ -123,8 +123,11 @@ module Segue
     end
 
     # mpv unloads the file on stop, so remember where we were to let play resume.
+    # Stopping with nothing loaded leaves nothing to come back to, and play
+    # then just carries on as from a pause.
     def stop
-      @stopped = { path: @current.get("path"), time: @current.get("time-pos") }
+      path = @current.get("path")
+      @stopped = path && { path: path, time: @current.get("time-pos") }
       @current.command("stop")
     end
 

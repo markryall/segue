@@ -15,6 +15,8 @@ when "analyse", "analyze"
   Segue.analyse(ARGV)
 when "autoplay"
   Segue.autoplay(ARGV.shift)
+when "cart"
+  Segue.cart(ARGV)
 when "clear"
   Segue.clear
 when "crossfade"
@@ -64,6 +66,7 @@ else
   puts "  add ids: queue tracks by their library id, as shown by search"
   puts "  analyse [ids]: listen to library tracks and find their cue points (all not yet done, or the ids given)"
   puts "  autoplay on/off: continue playing tracks or stop at the end of current track"
+  puts "  cart [1-0|next|prev]: fire a cart in the current set, move between sets, or list the set"
   puts "  clear: clear queue"
   puts "  crossfade on/off: 5 second crossfade when changing tracks"
   puts "  cue id [in|intro|next|outro|out] [time|off]: show or set where a library track starts, hands over and stops"

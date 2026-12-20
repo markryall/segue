@@ -27,6 +27,22 @@ RSpec.describe Segue::Daemon do
     end.new
   end
 
+  let(:carts) do
+    Class.new do
+      attr_reader :fired, :switched
+
+      def initialize
+        @fired = []
+        @switched = []
+      end
+
+      def state = { cart_set: "Friday" }
+      def fire(key) = @fired << key
+      def switch(step) = @switched << step
+      def cleanup = nil
+    end.new
+  end
+
   def eventually(seconds = 2)
     deadline = Time.now + seconds
     until (result = yield)
@@ -38,7 +54,7 @@ RSpec.describe Segue::Daemon do
   end
 
   def start
-    @daemon = described_class.new(controller: controller, path: @path)
+    @daemon = described_class.new(controller: controller, path: @path, carts: carts)
     @thread = Thread.new { @daemon.run(signals: false) }
     eventually { described_class.running?(@path) }
   end
@@ -59,7 +75,7 @@ RSpec.describe Segue::Daemon do
   it "sends every client the player's state" do
     start
 
-    expect(next_state(client)).to eq(type: "state", status: "Now Playing", remaining: 42)
+    expect(next_state(client)).to eq(type: "state", status: "Now Playing", remaining: 42, cart_set: "Friday")
   end
 
   it "comes round sooner than a tick when a handover is due before then" do
@@ -68,6 +84,22 @@ RSpec.describe Segue::Daemon do
     sleep 0.5
 
     expect(controller.ticks).to be > 15
+  end
+
+  it "keeps going when a tick goes wrong, and says so once in the log" do
+    ticks = 0
+    controller.define_singleton_method(:next) do
+      ticks += 1
+      raise Segue::Mpv::Error, "loadfile: invalid parameter"
+    end
+
+    expect do
+      start
+      sleep 0.6
+    end.to output(/Segue::Mpv::Error: loadfile: invalid parameter/).to_stderr
+
+    expect(ticks).to be > 2
+    expect(described_class.running?(@path)).to be(true)
   end
 
   it "keeps the controller ticking with nobody connected" do
@@ -82,6 +114,16 @@ RSpec.describe Segue::Daemon do
     connection.send_message(command: "skip")
 
     expect(eventually { controller.commands.first }).to eq("skip")
+  end
+
+  it "fires a cart and moves between cart sets for a client" do
+    start
+    connection = client
+    connection.send_message(command: "cart", key: "3")
+    connection.send_message(command: "cart_set", step: -1)
+
+    expect(eventually { carts.fired.first }).to eq("3")
+    expect(eventually { carts.switched.first }).to eq(-1)
   end
 
   it "keeps playing when a client goes away" do
@@ -104,7 +146,7 @@ RSpec.describe Segue::Daemon do
 
   it "refuses to start when another daemon is already listening" do
     start
-    second = described_class.new(controller: controller, path: @path)
+    second = described_class.new(controller: controller, path: @path, carts: carts)
 
     expect { second.run(signals: false) }.to raise_error(described_class::AlreadyRunning)
     expect(described_class.running?(@path)).to be(true)

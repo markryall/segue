@@ -17,13 +17,16 @@ module Segue
   # playing track where it has got to.
   MARK_KEY = "m"
   UNMARK_KEY = "M"
+  # Fire the cart on that key in the current set, and move between sets.
+  CART_KEYS = %w[1 2 3 4 5 6 7 8 9 0].freeze
+  CART_SET_KEYS = { "[" => -1, "]" => 1 }.freeze
   CUE_KEYS = { "i" => :cue_in, "t" => :intro, "n" => :segue, "o" => :outro, "u" => :cue_out }.freeze
 
   # Derived from KEYS so the help line in the player can't drift away from what
   # the loop actually dispatches.
   def self.shortcuts
     KEYS.map { |key, action| [key == " " ? "space" : key, action.to_s] } +
-      PLAYLIST_SHORTCUTS + [[MARK_KEY, "mark"], [UNMARK_KEY, "unmark"], [QUIT_KEY, "leave"],
-                            [SHUTDOWN_KEY, "shut down"]]
+      PLAYLIST_SHORTCUTS + [["1-0", "cart"], ["[/]", "carts"], [MARK_KEY, "mark"], [UNMARK_KEY, "unmark"],
+                            [QUIT_KEY, "leave"], [SHUTDOWN_KEY, "shut down"]]
   end
 end

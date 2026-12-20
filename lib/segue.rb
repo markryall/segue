@@ -12,6 +12,7 @@ require_relative "segue/paths"
 require_relative "segue/track"
 require_relative "segue/player"
 require_relative "segue/player_controller"
+require_relative "segue/cart_command"
 require_relative "segue/client"
 require_relative "segue/console"
 require_relative "segue/connection"
@@ -107,6 +108,10 @@ module Segue
 
   def self.unmark(name)
     mark(name, :unmark)
+  end
+
+  def self.cart(args)
+    Segue::CartCommand.call(args)
   end
 
   def self.cue(args)

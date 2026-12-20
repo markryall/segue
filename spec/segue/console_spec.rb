@@ -77,4 +77,18 @@ RSpec.describe Segue::Console, :sandboxed do
 
     expect(footer).to include("space pause")
   end
+
+  it "fires a cart with its digit" do
+    playing
+    press("3", "0")
+
+    expect(sent).to eq([{ command: "cart", key: "3" }, { command: "cart", key: "0" }])
+  end
+
+  it "moves between cart sets with the brackets" do
+    playing
+    press("[", "]")
+
+    expect(sent).to eq([{ command: "cart_set", step: -1 }, { command: "cart_set", step: 1 }])
+  end
 end
