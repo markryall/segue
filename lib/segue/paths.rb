@@ -35,6 +35,18 @@ module Segue
       File.join(home, "history")
     end
 
+    # Where the daemon listens for clients. It lives with the rest of the
+    # state rather than in the temp directory, so a second SEGUE_HOME gets a
+    # second daemon of its own.
+    def daemon_socket
+      File.join(home, "player.sock")
+    end
+
+    # The daemon has no terminal, so whatever it has to say goes here.
+    def daemon_log
+      File.join(home, "player.log")
+    end
+
     def queue
       File.join(home, "queue").tap { |path| FileUtils.mkdir_p path }
     end

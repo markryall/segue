@@ -14,9 +14,10 @@ A grid of short sounds (jingles, station IDs, stingers, beds) fired from a singl
 - A third mpv instance (or a small pool for overlapping carts), driven the same way as the decks in `lib/segue/player.rb`
 - Cart keys need their own mode or a modifier so they don't collide with the transport keys (space, s, p, n, q)"""
 created_at = "2026-12-20T05:39:33.443041Z"
-updated_at = "2026-12-20T05:39:33.443041Z"
+updated_at = "2026-12-20T05:50:45.054883Z"
 tags = [
     "carts",
     "tui",
 ]
 priority = "medium"
+blocked_by = ["Player daemon"]

@@ -9,6 +9,11 @@ require_relative "segue/paths"
 require_relative "segue/track"
 require_relative "segue/player"
 require_relative "segue/player_controller"
+require_relative "segue/client"
+require_relative "segue/console"
+require_relative "segue/connection"
+require_relative "segue/daemon"
+require_relative "segue/now_playing"
 require_relative "segue/playlist"
 require_relative "segue/library"
 require_relative "segue/preferences"
@@ -29,13 +34,14 @@ module Segue
   }.freeze
   PLAYLIST_SHORTCUTS = [["j/k", "select"], ["J/K", "move"], ["x", "remove"]].freeze
   QUIT_KEY = "q"
+  SHUTDOWN_KEY = "Q"
   OFF = %w[off none local].freeze
 
   # Derived from KEYS so the help line in the player can't drift away from what
   # the loop actually dispatches.
   def self.shortcuts
     KEYS.map { |key, action| [key == " " ? "space" : key, action.to_s] } +
-      PLAYLIST_SHORTCUTS + [[QUIT_KEY, "quit"]]
+      PLAYLIST_SHORTCUTS + [[QUIT_KEY, "leave"], [SHUTDOWN_KEY, "shut down"]]
   end
 
   # The footer reminding you what the keys do, with the key itself picked out
@@ -92,36 +98,30 @@ module Segue
     Segue::Preferences.new[:play] = true
   end
 
+  # A screen on the daemon, which is started if it isn't running.
   def self.player
-    # Start the controller before taking over the screen so that a failure to
-    # launch mpv is readable rather than swallowed by the panel
-    player_controller = Segue::PlayerController.new
-    playlist = Segue::Playlist.new
-    screen = Segue::Screen.new.start
+    connection = Segue::Client.connect
+    abort "could not start the player - see #{Segue::Paths.daemon_log}" unless connection
 
-    # No sleep in here - waiting for a key is the wait, so a keypress is acted
-    # on when it happens rather than at the end of the next nap.
-    loop do
-      screen.render(player_panes(player_controller, playlist, screen), artwork: player_controller.artwork)
-
-      key = screen.key.to_s
-      break if key == QUIT_KEY
-
-      send(KEYS[key]) if KEYS.key?(key)
-      playlist.send(PLAYLIST_KEYS[key]) if PLAYLIST_KEYS.key?(key)
-    end
-  ensure
-    player_controller&.cleanup
-    screen&.finish
+    outcome = Segue::Console.new(connection).run
+    puts "the player has gone away - see #{Segue::Paths.daemon_log}" if outcome == :lost
   end
 
-  # The controller goes first, since it is what takes the playing track off
-  # the head of the queue - the playlist then shows what is still to come.
-  def self.player_panes(player_controller, playlist, screen)
-    top = player_controller.next
-    list = playlist.lines(screen.list_rows, first_start: player_controller.next_start,
-                                            overlap: player_controller.overlap)
-    { top: top, list: list, footer: footer }
+  # The player with no screen, in the foreground - segue player starts one of
+  # these in the background by itself, so this is mostly for seeing what it
+  # says while it runs.
+  def self.daemon
+    Segue::Daemon.new.run
+  rescue Segue::Daemon::AlreadyRunning => e
+    abort e.message
+  end
+
+  def self.shutdown
+    connection = Segue::Client.connect(start: false)
+    return puts "the player is not running" unless connection
+
+    connection.send_message(command: "shutdown")
+    connection.close
   end
 
   # Where the collection is served from, for a library that is somewhere other

@@ -33,7 +33,7 @@ module Segue
       return on_play if @preferences.play? && @suspended
       return on_pause if @preferences.pause? && !@suspended
       return on_stop if @preferences.stop? && !@suspended
-      return build if @suspended
+      return waiting if @suspended
       return when_playing if @track && @player.playing?
       return when_auto if @preferences.continue?
 
@@ -69,7 +69,34 @@ module Segue
       @showing_track ? @artwork : nil
     end
 
+    # Everything a screen needs to draw the player, as plain data that can go
+    # down a socket: the daemon sends it, clients do the formatting.
+    def state(now = Time.now)
+      {
+        status: @status,
+        track: @showing_track ? @track&.slice(:title, :artist, :album, :length, :path) : nil,
+        remaining: @showing_track ? @remaining : nil,
+        artwork: artwork,
+        next_start: next_start(now)&.to_f,
+        overlap: overlap
+      }.merge(flags)
+    end
+
+    COMMANDS = %i[pause play stop skip].freeze
+    FLAGS = %i[autoplay crossfade scrobble].freeze
+
+    # Commands land as the same flags the queue subcommands set, so a client
+    # on the socket and a subcommand in another shell are acted on alike.
+    def command(name)
+      name = name.to_sym
+      @preferences[name] = true if COMMANDS.include?(name)
+    end
+
     private
+
+    def flags
+      FLAGS.to_h { |name| [name, @preferences[name] ? true : false] }
+    end
 
     def on_pause
       suspend("Now Paused", :pause)
@@ -86,7 +113,7 @@ module Segue
       @suspended = true
       @notifiers.track_suspended
       @player.fadeout { @player.send(method) }
-      build
+      waiting
     end
 
     def on_play
@@ -153,54 +180,35 @@ module Segue
     # new. A keypress during a fade stays set in preferences and is picked up
     # on the next tick rather than being dropped.
     def when_fading
-      return build unless @track
+      return waiting unless @track
 
-      build(*track_lines(@player.remaining))
+      showing(@player.remaining)
     end
 
     def when_playing_track(remaining)
       @status = "Now Playing"
-      build(*track_lines(remaining))
-    end
-
-    # Artist and album are left out entirely when the file had no such tag,
-    # rather than rendering a dangling "by" or "from".
-    def track_lines(remaining)
-      remaining = remaining.to_i
-      lines = [[2, Segue::Track.title(@track)], [0, "\n"]]
-      lines += [[0, "by "], [11, @track[:artist]], [0, "\n"]] if Segue::Track.present?(@track[:artist])
-      lines += [[0, "from "], [6, @track[:album]], [0, "\n"]] if Segue::Track.present?(@track[:album])
-      lines + [
-        [remaining < 30 ? 9 : 5, Segue::Duration.clock(remaining)],
-        [0, " of "],
-        [0, Segue::Duration.clock(@track[:length])],
-        [0, " remaining\n"]
-      ]
+      showing(remaining)
     end
 
     def when_empty
       @status = "Now Waiting"
-      build
+      waiting
     end
 
     def when_manual
       @status = "Now Waiting"
-      build
+      waiting
     end
 
-    def build(*extra)
-      @showing_track = !extra.empty?
-      autoplay = @preferences[:autoplay] ? "+" : "-"
-      crossfade = @preferences[:crossfade] ? "+" : "-"
-      scrobble = @preferences[:scrobble] ? "+" : "-"
-      [
-        [0, Segue::Duration.time_of_day(Time.now)],
-        [0, "\n"],
-        [0, @status],
-        [0, "\n"],
-        [8, "#{autoplay}autoplay #{crossfade}crossfade #{scrobble}scrobble"],
-        [0, "\n"]
-      ] + extra
+    # The track is on show while it plays or fades; while paused, stopped or
+    # waiting there is only the status.
+    def showing(remaining)
+      @showing_track = true
+      @remaining = remaining.to_i
+    end
+
+    def waiting
+      @showing_track = false
     end
   end
 end

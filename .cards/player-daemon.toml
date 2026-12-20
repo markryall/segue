@@ -1,0 +1,38 @@
+name = "Player daemon"
+status = "inprogress"
+owner = "claudia"
+description = """
+Split the player in two: a background daemon that owns the audio, and screen clients that connect to it and disconnect again.
+
+## Why
+- Dead air: quitting the screen, closing the wrong tab or a crash in the drawing code must not stop the music
+- Several screens at once: cart wall, show clock and playlist in different panes or on another monitor, each just a client
+- Commands arrive straight away rather than through preference flags checked five times a second. Carts need that
+- The CLI already only talks to the player through files, so it's halfway there
+
+## Shape
+- `segue daemon` runs the two mpv decks, the controller and its tick loop with no screen, and listens on a unix socket in `SEGUE_HOME`
+- One JSON object per line, the same style as mpv's IPC. Clients send commands (`pause`, `play`, `stop`, `skip`, `shutdown`, and carts later). The daemon pushes state to every client: status, track, remaining, next start, overlap, artwork path, preferences
+- `segue player` is a client: it connects (starting the daemon in the background if none is running), draws, and sends keys. `q` disconnects and leaves the music playing. `Q` shuts the daemon down
+- The queue stays as files. Only the momentary commands go over the socket
+- The daemon logs to a file, and clears away a stale socket left by one that crashed
+
+## Progress (2026-12-20)
+Done:
+- `Segue::Daemon` (`segue daemon`) owns the controller and ticks it, listening on `SEGUE_HOME/player.sock`. A command wakes the loop straight away. It refuses to start when one is already listening, clears a stale socket, ignores HUP and stops on TERM/INT
+- `Segue::Connection`: non-blocking JSON lines, with a buffered partial read and a backlog cap that drops a client that has stopped reading
+- `PlayerController#state` and `#command`: the controller reports plain data, and `Segue::NowPlaying` formats it on the client
+- `Segue::Console` (`segue player`) is a client. It starts the daemon detached (own process group, log to `player.log`) when none is running. `q` leaves and the music keeps going, `Q` / `segue shutdown` stops the daemon
+- Verified live: leave and reconnect mid-track, pause from a new client, a crossfade while nobody is connected, and a clean shutdown that waits for the fade and takes both mpvs with it
+
+Still to do:
+- `segue pause/play/stop/skip` still set preference flags that the daemon picks up within a tick. Send them over the socket when a daemon is running
+- The client only redraws when its 0.2s key wait times out. Select on the socket and stdin together so state lands the moment it's sent
+- Guard against a `SEGUE_HOME` long enough to push the socket path past the ~104-byte unix limit"""
+created_at = "2026-12-20T05:50:45.048541Z"
+updated_at = "2026-12-20T05:54:14.551306Z"
+tags = [
+    "daemon",
+    "tui",
+]
+priority = "high"

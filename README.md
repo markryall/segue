@@ -36,12 +36,21 @@ Running `segue` without any parameters will list the available subcommands.
 
 Run `segue player` in a shell session.
 
-This is the player daemon that controls two instances of mpv. It takes over the display in that terminal,
-drawing its panel with ANSI escapes rather than curses - which is what lets it show the album art beside the
-track, in any terminal that speaks the kitty graphics protocol (ghostty, kitty and wezterm all do). In a
-terminal that doesn't, or one too narrow to fit it, the art is simply left out.
+The player is two parts: a daemon in the background that owns the two mpv instances and does the playing, and
+a screen that shows what it's doing. `segue player` starts the daemon if it isn't already running, then
+connects to it. Leaving the screen with 'q' leaves the music playing - run `segue player` again, in any
+terminal, to pick it back up - and 'Q' (or `segue shutdown`) stops the daemon too. Several screens can be
+connected at once, and closing the terminal or a crash in the screen doesn't stop the music.
 
-You can quit with 'q', pause with ' ', stop with 's', play (resume) with 'p' and skip with 'n'.
+The daemon listens on a socket in `SEGUE_HOME` and writes anything it has to say to `player.log` beside it.
+`segue daemon` runs it in the foreground instead, which is handy for watching what it does.
+
+The screen takes over the display in that terminal, drawing with ANSI escapes rather than curses - which is
+what lets it show the album art beside the track, in any terminal that speaks the kitty graphics protocol
+(ghostty, kitty and wezterm all do). In a terminal that doesn't, or one too narrow to fit it, the art is simply
+left out.
+
+Pause with ' ', stop with 's', play (resume) with 'p' and skip with 'n'.
 
 Below what's playing is the playlist: everything still queued, with each track's length and - while the player
 is going to carry on by itself - the time it's due to start, with crossfades taken off. The header sums it up
