@@ -128,6 +128,19 @@ RSpec.describe Segue::Analyser, :sandboxed do
     expect(library.loudness(["a.mp3"])).to be_empty
   end
 
+  it "keeps going past a track that fails, and leaves it for another run" do
+    track("a.mp3")
+    track("b.mp3")
+    allow(Segue::Analysis).to receive(:listen).and_call_original
+    allow(Segue::Analysis).to receive(:listen).with(end_with("a.mp3")).and_raise(ArgumentError, "invalid byte sequence")
+    analyser.run
+
+    expect(output.string).to include("a.mp3: invalid byte sequence")
+
+    expect(output.string).to include("1 failed")
+    expect(library.unanalysed(described_class::VERSION).map { |row| row[:key] }).to eq(["a.mp3"])
+  end
+
   it "says when there is nothing to do" do
     analyser.run
 

@@ -19,6 +19,12 @@ RSpec.describe Segue::Analysis do
       expect(described_class.loudness(summary("-17.5", "-0.3"))).to eq(lufs: -17.5, peak: -0.3)
     end
 
+    it "reads past tags ffmpeg echoes that aren't UTF-8" do
+      output = "title : Caf\xE9 del Mar\n".b + summary("-17.5", "-0.3").b
+
+      expect(described_class.loudness(described_class.text(output))).to eq(lufs: -17.5, peak: -0.3)
+    end
+
     it "measures nothing in silence" do
       expect(described_class.loudness(summary("-70.0", "-inf"))).to be_nil
     end

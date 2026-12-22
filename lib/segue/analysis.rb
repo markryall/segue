@@ -61,7 +61,14 @@ module Segue
       command = ["ffmpeg", "-nostdin", "-hide_banner", "-nostats", "-i", location, "-filter_complex", GRAPH,
                  "-map", "[levels]", "-f", "null", "-", "-map", "[loudness]", "-f", "null", "-"]
       out, err, = Open3.capture3(*command)
-      { levels: parse(out), loudness: loudness(err) }
+      { levels: parse(text(out)), loudness: loudness(text(err)) }
+    end
+
+    # ffmpeg echoes a file's tags as they are, and older ones are often in
+    # Latin-1 rather than UTF-8 - which would make any regex over the output
+    # raise. Only the ASCII ffmpeg writes itself is read, so the rest can go.
+    def text(output)
+      output.dup.force_encoding(Encoding::UTF_8).scrub("?")
     end
 
     def loudness(summary)

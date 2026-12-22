@@ -56,7 +56,7 @@ module Segue
 
     def start(total)
       @total = total
-      @done = @marked = @measured = @missing = 0
+      @done = @marked = @measured = @missing = @failed = 0
       @started = @reported = Time.now
     end
 
@@ -89,11 +89,21 @@ module Segue
       "the collection isn't at #{root} - plug the drive in and run it again"
     end
 
+    # Whatever goes wrong with one track stays with that track: it is left for
+    # another run and counted, rather than taking down the worker - a worker
+    # gone would leave the run waiting forever for a result it will never send.
+    def analyse(track)
+      listen(track)
+    rescue StandardError => e
+      @out.puts "#{track[:key]}: #{e.message}"
+      :failed
+    end
+
     # A track that isn't there is left for another run. One ffmpeg can't read
     # is recorded with no marks, so it isn't tried again on every run - unless
     # the file went away while it was being read, which is a drive coming
     # unplugged rather than a file that can't be read.
-    def analyse(track)
+    def listen(track)
       path = track[:path]
       return :missing unless File.file?(path)
 
@@ -107,6 +117,8 @@ module Segue
       @done += 1
       if heard == :missing
         @missing += 1
+      elsif heard == :failed
+        @failed += 1
       else
         marks, loudness = heard
         @library.record_analysis(track, marks, VERSION, loudness: loudness)
@@ -123,6 +135,7 @@ module Segue
       line = "#{@done}/#{@total} analysed in #{elapsed.round}s (#{rate.round(1)}/s), " \
              "#{@marked} with cues, #{@measured} with loudness"
       line += ", #{@missing} not found" if @missing.positive?
+      line += ", #{@failed} failed" if @failed.positive?
       line += ", about #{eta(rate)} to go" if rate.positive? && @done < @total
       @out.puts line
     end
