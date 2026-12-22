@@ -35,6 +35,12 @@ module Segue
       File.join(home, "library.db")
     end
 
+    # What background listens found in files queued from disk, which have
+    # no place in the library.
+    def file_analysis
+      File.join(home, "files.db")
+    end
+
     def history
       File.join(home, "history")
     end

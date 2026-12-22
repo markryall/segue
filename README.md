@@ -141,6 +141,12 @@ It only ever reads the collection from where it was scanned - never from a remot
 reading every byte - and does nothing when that isn't there, so run it with the drive attached. A track that
 can't be found is left for the next run rather than marked as done.
 
+Tracks queued from files with `segue queue` rather than from the library are listened to by the player itself,
+in the background, one at a time: the playing track first, then the queue in order. A listen takes about a second,
+so everything queued has its marks and loudness long before its turn - even the first track picks up its loudness
+and its ending a moment after it starts, and only its cue in comes too late to use. What it hears is kept in
+`~/.segue/files.db` by path, and heard again if the file changes. Files that aren't on this machine are never read.
+
 The same listen measures how loud each track is (its EBU R128 integrated loudness, and its peak), so tracks from
 different eras and masters can be played at about the same level - see `segue loudness` below.
 

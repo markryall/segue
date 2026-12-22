@@ -33,9 +33,15 @@ module Segue
       gain.round(1)
     end
 
-    # The gain for a library track, from what a listen measured.
-    def for(track, library)
-      gain(track[:key] && library&.loudness([track[:key]])&.fetch(track[:key], nil))
+    # The gain for a track, from what a listen measured - in the library for
+    # a library track, among the files listened to for one queued from disk.
+    def for(track, library, files = nil)
+      measured = if track[:key]
+                   library&.loudness([track[:key]])&.fetch(track[:key], nil)
+                 else
+                   files&.loudness(track[:path])
+                 end
+      gain(measured)
     end
 
     # The target in LUFS, or nil when evening out is off. Off is a flag of

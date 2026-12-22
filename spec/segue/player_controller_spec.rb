@@ -404,6 +404,46 @@ RSpec.describe Segue::PlayerController, :sandboxed do
     expect(controller.state).to include(status: "Now Waiting", track: nil)
   end
 
+  describe "a track queued from a file" do
+    let(:files) { Segue::FileAnalysis.new }
+
+    def enqueue_file(name, length: 200)
+      path = File.join(ENV.fetch("SEGUE_HOME"), "#{name}.mp3").tap { |file| File.write(file, name) }
+      Segue::Queue.enqueue(path: path, title: name, length: length)
+      path
+    end
+
+    it "plays with the marks and loudness a listen found" do
+      path = enqueue_file("one")
+      files.record(path, { cue_in: 1.5, cue_out: 190.0 }, { lufs: -10.0, peak: 0.0 })
+      controller.next
+
+      expect(player.loads.last).to include(start: 1.5, finish: 190.0, gain: -6.0)
+    end
+
+    it "picks up what a listen finds while it is already playing" do
+      path = enqueue_file("one")
+      controller.next
+      expect(player.loads.last).to include(gain: 0.0)
+
+      files.record(path, { segue: 185.0, cue_out: 190.0 }, { lufs: -10.0, peak: 0.0 })
+      player.position = 20
+      controller.next
+
+      expect(player.gain).to eq(-6.0)
+      expect(player.finish).to eq(190.0)
+      expect(controller.state).to include(gain: -6.0, remaining: 170)
+    end
+
+    it "asks the listener to look as each track starts" do
+      listener = instance_double(Segue::BackgroundAnalysis, start: nil, poke: nil)
+      enqueue_file("one")
+      described_class.new(player: player, notifiers: notifiers, analysis: listener, clock: -> { now.first }).next
+
+      expect(listener).to have_received(:poke)
+    end
+  end
+
   describe "keys for settings" do
     it "turns autoplay off and back on" do
       controller.command(:autoplay)

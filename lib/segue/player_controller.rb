@@ -9,6 +9,7 @@ require_relative "ducking"
 require_relative "live_cues"
 require_relative "loudness"
 require_relative "toggles"
+require_relative "file_tracks"
 require_relative "library"
 require_relative "paths"
 require_relative "player"
@@ -27,9 +28,12 @@ module Segue
     include Segue::LiveCues
     include Segue::Ducking
     include Segue::Toggles
+    include Segue::FileTracks
 
-    def initialize(player: nil, notifiers: nil, clock: -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) })
+    def initialize(player: nil, notifiers: nil, analysis: nil,
+                   clock: -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) })
       @clock = clock
+      @analysis = analysis&.tap { |listener| listener.start(-> { @track }) }
       @player = player || Segue::Player.new
       @preferences = Segue::Preferences.new
       @queue = Segue::Queue.new
@@ -68,6 +72,7 @@ module Segue
     end
 
     def cleanup
+      @analysis&.stop
       @notifiers.track_suspended
       @player.fadeout
       @player.cleanup
@@ -122,6 +127,7 @@ module Segue
     end
 
     def when_playing
+      pick_up_analysis
       return on_skip if @preferences.skip?
       return on_followed if @following && @player.followed?
       return on_follow if follow_due?
@@ -165,7 +171,8 @@ module Segue
     def started
       @cues = cues_for(@track)
       @handover = Segue::Handover.new(@cues, @clock)
-      @gain = Segue::Loudness.for(@track, library)
+      @gain = Segue::Loudness.for(@track, library, files)
+      await_analysis
       @artwork = Segue::Artwork.for(@track)
       @notifiers.track_started(@track, @artwork)
       @prefetch = Segue::Prefetch.call(Segue::Queue.peek) unless @prefetch&.alive?
@@ -215,19 +222,6 @@ module Segue
 
     def waiting
       @showing_track = false
-    end
-
-    # Looked up as each track starts rather than when it was queued, so a cue
-    # set while a track waits in the queue still counts.
-    def cues_for(track)
-      marks = track[:key] && library&.cues([track[:key]])&.fetch(track[:key], nil)
-      Segue::Cues.new(track[:length], marks)
-    end
-
-    # Only an index that already exists is read - with nothing scanned there
-    # are no cues, and no reason to leave an empty database lying about.
-    def library
-      @library ||= Segue::Library.new if File.exist?(Segue::Paths.library)
     end
   end
 end

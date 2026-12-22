@@ -2,6 +2,7 @@
 
 require "fileutils"
 require "socket"
+require_relative "background_analysis"
 require_relative "carts"
 require_relative "connection"
 require_relative "paths"
@@ -42,7 +43,7 @@ module Segue
     # a daemon run on a thread has no business taking them over.
     def run(signals: true)
       listen
-      @controller ||= Segue::PlayerController.new
+      @controller ||= Segue::PlayerController.new(analysis: Segue::BackgroundAnalysis.new)
       @carts ||= Segue::Carts.new
       trap_signals if signals
       tick until @stopping

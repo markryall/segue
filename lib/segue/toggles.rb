@@ -23,7 +23,7 @@ module Segue
 
     # The gain for the playing track as things stand, applied to it.
     def regain
-      @gain = @track ? Segue::Loudness.for(@track, library) : 0.0
+      @gain = @track ? Segue::Loudness.for(@track, library, files) : 0.0
       @player.gain = @gain if @track
     end
   end

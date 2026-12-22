@@ -68,8 +68,10 @@ Done:
 
 Still to do on this card: cues for tracks queued from a path. That needs a key for files outside the library, so it might be better as its own card
 
-- 2026-12-22: transitions now depend on how the outgoing track ends. A start-next mark short of the end (it fades out by itself) brings the next track in at full level over 0.3s, and takes the old tail down to its cue out (at least 1s). Hard endings cut; unmarked tracks and skips keep the even 5s crossfade. Ramps are time-based at 50ms steps, with each side of a crossfade its own length"""
+- 2026-12-22: transitions now depend on how the outgoing track ends. A start-next mark short of the end (it fades out by itself) brings the next track in at full level over 0.3s, and takes the old tail down to its cue out (at least 1s). Hard endings cut; unmarked tracks and skips keep the even 5s crossfade. Ramps are time-based at 50ms steps, with each side of a crossfade its own length
+
+- 2026-12-22: files queued with `segue queue` (no library key) are listened to by the daemon in the background (BackgroundAnalysis: playing track first, then the queue, one at a time) and kept in ~/.segue/files.db by path/size/mtime/version. A playing track picks up its gain and ending when the listen lands; only its cue in comes too late. Library tracks are still left to `segue analyse`"""
 created_at = "2026-12-20T05:39:33.423886Z"
-updated_at = "2026-12-22T10:54:06.976277Z"
+updated_at = "2026-12-22T11:12:55.107289Z"
 tags = ["timing"]
 priority = "high"

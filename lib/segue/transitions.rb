@@ -68,7 +68,7 @@ module Segue
     # Where a track starts and stops, and how far up or down to turn it so it
     # sounds as loud as the rest - looked up as it starts, like its cues.
     def placement(track, cues)
-      { start: cues.start, finish: cues.marks[:cue_out], gain: Segue::Loudness.for(track, library) }
+      { start: cues.start, finish: cues.marks[:cue_out], gain: Segue::Loudness.for(track, library, files) }
     end
 
     # Taken off the queue as it is handed over, so the playlist stops showing

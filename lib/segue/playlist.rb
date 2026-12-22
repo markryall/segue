@@ -2,6 +2,7 @@
 
 require "yaml"
 require_relative "cues"
+require_relative "file_analysis"
 require_relative "duration"
 require_relative "library"
 require_relative "paths"
@@ -22,9 +23,11 @@ module Segue
     BLANK = "  "
 
     # Marks come from the library, read fresh on every frame so a cue set
-    # from another shell shows up in the times straight away.
-    def initialize(marks: method(:library_marks))
+    # from another shell shows up in the times straight away - and for a
+    # track queued from a file, from what the daemon heard listening to it.
+    def initialize(marks: method(:library_marks), file_marks: method(:listened_marks))
       @marks = marks
+      @file_marks = file_marks
       @cursor = 0
       @selected = nil
       @offset = 0
@@ -93,7 +96,14 @@ module Segue
 
     def cues_for(tracks)
       marks = @marks.call(tracks.filter_map { |track| track[:key] })
-      tracks.map { |track| Segue::Cues.new(track[:length], marks[track[:key]]) }
+      tracks.map do |track|
+        Segue::Cues.new(track[:length], track[:key] ? marks[track[:key]] : @file_marks.call(track[:path]))
+      end
+    end
+
+    def listened_marks(path)
+      @files ||= Segue::FileAnalysis.existing
+      @files&.marks(path)
     end
 
     # Only an index that already exists is read - with nothing scanned there
