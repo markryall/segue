@@ -75,7 +75,45 @@ RSpec.describe Segue::Console, :sandboxed do
     playing
     press("m", "i")
 
-    expect(footer).to include("space pause")
+    expect(footer).to eq("? keys   q leave")
+  end
+
+  describe "the key help" do
+    def help
+      console.send(:help).map(&:last).join
+    end
+
+    def showing_help?
+      console.instance_variable_get(:@help) ? true : false
+    end
+
+    it "keeps the footer short, with just the key that shows the rest" do
+      expect(footer).to eq("? keys   q leave")
+    end
+
+    it "shows every key over the playlist with ?, and hides it with ? again" do
+      press("?")
+      expect(showing_help?).to be(true)
+      expect(footer).to start_with("? hide keys")
+      expect(help).to include("space pause").and(include("l loudness")).and(include("then  i in"))
+
+      press("?")
+      expect(showing_help?).to be(false)
+    end
+
+    it "hides it with escape" do
+      press("?", "\e")
+
+      expect(showing_help?).to be(false)
+    end
+
+    it "lets keys be tried with it up" do
+      playing
+      press("?", "d")
+
+      expect(sent).to eq([{ command: :duck }])
+      expect(showing_help?).to be(true)
+    end
   end
 
   it "fires a cart with its digit" do

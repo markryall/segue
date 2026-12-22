@@ -50,7 +50,9 @@ what lets it show the album art beside the track, in any terminal that speaks th
 (ghostty, kitty and wezterm all do). In a terminal that doesn't, or one too narrow to fit it, the art is simply
 left out.
 
-Pause with ' ', stop with 's', play (resume) with 'p' and skip with 'n'.
+Pause with ' ', stop with 's', play (resume) with 'p' and skip with 'n'. '?' shows every key over the playlist,
+a group to a line, and '?' or escape puts the playlist back - keys still work while it's up, so they can be
+tried with it in view.
 
 Below what's playing is the playlist: everything still queued, with each track's length and - while the player
 is going to carry on by itself - the time it's due to start, with crossfades taken off. The header sums it up

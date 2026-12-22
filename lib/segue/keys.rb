@@ -15,6 +15,8 @@ module Segue
   PLAYLIST_SHORTCUTS = [["j/k", "select"], ["J/K", "move"], ["x", "remove"]].freeze
   QUIT_KEY = "q"
   SHUTDOWN_KEY = "Q"
+  # Shows every key over the playlist, and hides it again.
+  HELP_KEY = "?"
   # Each followed by one of CUE_KEYS, to set or clear that mark on the
   # playing track where it has got to.
   MARK_KEY = "m"
@@ -24,11 +26,16 @@ module Segue
   CART_SET_KEYS = { "[" => -1, "]" => 1 }.freeze
   CUE_KEYS = { "i" => :cue_in, "t" => :intro, "n" => :segue, "o" => :outro, "u" => :cue_out }.freeze
 
-  # Derived from KEYS so the help line in the player can't drift away from what
-  # the loop actually dispatches.
-  def self.shortcuts
-    KEYS.map { |key, action| [key == " " ? "space" : key, action.to_s] } +
-      PLAYLIST_SHORTCUTS + [["1-0", "cart"], ["[/]", "carts"], [MARK_KEY, "mark"], [UNMARK_KEY, "unmark"],
-                            [QUIT_KEY, "leave"], [SHUTDOWN_KEY, "shut down"]]
+  # Every key, grouped by what it acts on, for the help the help key shows.
+  # The playing keys are derived from KEYS so the help can't drift away from
+  # what the loop actually dispatches.
+  def self.key_groups
+    [
+      ["playing", KEYS.map { |key, action| [key == " " ? "space" : key, action.to_s] }],
+      ["playlist", PLAYLIST_SHORTCUTS],
+      ["carts", [["1-0", "fire"], ["[/]", "change set"]]],
+      ["marks", [[MARK_KEY, "mark"], [UNMARK_KEY, "unmark"], ["then", nil]] + CUE_KEYS.map { |key, cue| [key, cue] }],
+      ["screen", [[HELP_KEY, "hide keys"], [QUIT_KEY, "leave"], [SHUTDOWN_KEY, "shut down"]]]
+    ]
   end
 end
