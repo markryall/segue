@@ -116,7 +116,13 @@ playing track's marks beneath it.
 A start-next mark at the very end - within a second of cue out - means the next track starts as this one stops,
 and that handover is a cut rather than a crossfade: the next track comes in at full volume with no gap, which is
 what a song that stops dead wants. With crossfading turned off every track is followed that way, so an album
-plays back to back without gaps. A skip always fades out, whatever the ending.
+plays back to back without gaps.
+
+A start-next mark short of the end means the track fades out by itself from there, so the next track comes in at
+full volume straight away rather than being faded up from nothing, which would swallow its opening. What's left of
+the old track's fade is taken down to its cue out underneath it. A track with no start-next mark gets an even
+five second crossfade, and so does a skip, whatever the ending. Every fade moves in small steps, so it's a slope
+rather than a staircase.
 
 `segue analyse` listens to every track in the index that it hasn't listened to yet, and works out the marks from
 how loud the track is along the way: cue in past any leading silence, cue out before any trailing silence, and

@@ -78,6 +78,14 @@ module Segue
       (@marks[:segue] || (finish - overlap)).clamp(start, finish)
     end
 
+    # Whether this track fades out by itself before it ends - a start-next
+    # mark short of the end - so the next one can come straight in over the
+    # tail rather than being faded up underneath it.
+    def fades_out?
+      segue = @marks[:segue]
+      segue ? !cut? && segue < finish : false
+    end
+
     # Whether the next track cuts in rather than fading up: when it starts as
     # this one stops - a hard ending, with nothing to fade over.
     def cut?

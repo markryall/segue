@@ -8,6 +8,12 @@ module Segue
   module Transitions
     CROSSFADE_TRIGGER_SECONDS = 5
     FOLLOW_AHEAD_SECONDS = 2.0
+    # After a track that fades out by itself the next comes in at full level -
+    # this is only long enough not to click.
+    SEGUE_FADE_IN = 0.3
+    # The outgoing tail is taken down over what is left of it, but never so
+    # quickly that it's a jolt.
+    MIN_TAIL = 1.0
 
     # How long until there is something to do about the next track, so the
     # daemon can wake for it rather than catch it on whatever tick comes
@@ -46,6 +52,17 @@ module Segue
 
     def crossfade_due?
       @preferences.crossfade? && !@cues.cut? && @handover.due?(@player.position, overlap)
+    end
+
+    # How the two tracks swap over, from how the outgoing one ends. One that
+    # fades out by itself is already doing the work, so the next comes in at
+    # once - the opening hit of a song isn't swallowed by being faded up from
+    # nothing - and what is left of the fade is taken down to its cue out.
+    # Anything else gets the even crossfade it always did.
+    def ramps(cues, position)
+      return {} unless cues.fades_out?
+
+      { fade_in: SEGUE_FADE_IN, fade_out: [cues.finish - position, MIN_TAIL].max }
     end
 
     # Where a track starts and stops, and how far up or down to turn it so it

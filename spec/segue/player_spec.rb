@@ -29,7 +29,7 @@ RSpec.describe Segue::Player do
 
   let(:decks) { [fake_mpv.new, fake_mpv.new] }
   let(:player) do
-    stub_const("Segue::Player::FADE_STEP_SECONDS", 0.001)
+    stub_const("Segue::Player::FADE_SECONDS", 0.01)
     allow(Segue::MpvProcess).to receive(:new).and_return(
       instance_double(Segue::MpvProcess, connect: decks[0], terminate: nil),
       instance_double(Segue::MpvProcess, connect: decks[1], terminate: nil)
@@ -69,6 +69,27 @@ RSpec.describe Segue::Player do
     expect(decks[0].volumes.last).to eq(0)
   end
 
+  it "takes each side of a crossfade down or up in its own time" do
+    stub_const("Segue::Player::STEP_SECONDS", 0.01)
+    player.play("one.mp3")
+    player.crossfade("two.mp3", fade_in: 0.02, fade_out: 0.3)
+    sleep 0.1
+
+    expect(decks[1].volumes.last).to eq(100)
+    expect(decks[0].volumes.last).to be_between(1, 99)
+    player.await_fade
+    expect(decks[0].volumes.last).to eq(0)
+  end
+
+  it "ramps smoothly rather than in big steps" do
+    stub_const("Segue::Player::STEP_SECONDS", 0.001)
+    player.play("one.mp3")
+    player.crossfade("two.mp3", fade_in: 0.1, fade_out: 0.1)
+    player.await_fade
+
+    expect(decks[1].volumes.each_cons(2).map { |a, b| b - a }.max).to be < 10
+  end
+
   it "starts a track played while ducked at the ducked level" do
     ducked
     player.play("two.mp3")
@@ -77,7 +98,8 @@ RSpec.describe Segue::Player do
   end
 
   it "bends a fade already under way to a duck that comes part way through it" do
-    stub_const("Segue::Player::FADE_STEP_SECONDS", 0.02)
+    stub_const("Segue::Player::FADE_SECONDS", 0.2)
+    stub_const("Segue::Player::STEP_SECONDS", 0.01)
     player.play("one.mp3")
     player.crossfade("two.mp3")
     sleep 0.05

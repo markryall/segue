@@ -10,8 +10,11 @@ module Segue
   # down - mpv has no crossfade of its own.
   class Player
     MAX_VOLUME = 100
-    FADE_STEPS = 10
-    FADE_STEP_SECONDS = 0.5
+    FADE_SECONDS = 5.0
+    # How often a ramp moves. Fine enough that a fade is a slope rather than a
+    # staircase - at half a second a step, the quiet end of a fade jumped
+    # several dB at a time, which you could hear on anything sustained.
+    STEP_SECONDS = 0.05
 
     def initialize(executable: ENV.fetch("SEGUE_MPV", "mpv"))
       @processes = %w[a b].map { |name| Segue::MpvProcess.new(executable, name, MAX_VOLUME) }
@@ -58,13 +61,13 @@ module Segue
     # Ramps down and then runs the block, if given, on the fade thread - that
     # keeps "fade out and then pause" in order without the caller waiting.
     def fadeout(&)
-      start_fade([@current, :level, 0], &)
+      start_fade([@current, :level, 0, FADE_SECONDS], &)
     end
 
     def fadein
       @current.set("volume", 0)
       play
-      start_fade([@current, 0, :level])
+      start_fade([@current, 0, :level, FADE_SECONDS])
     end
 
     # Dips whatever is playing to a level and holds it there - through
@@ -75,21 +78,24 @@ module Segue
       @level = level
       return if fading?
 
-      start_fade([@current, @current.get("volume") || MAX_VOLUME, :level], seconds: seconds)
+      start_fade([@current, @current.get("volume") || MAX_VOLUME, :level, seconds])
     end
 
     # Loading is done up front and the instances swapped straight away, so the
     # incoming track is what time/remaining/playing? report while it fades up.
-    def crossfade(path, start: nil, finish: nil, gain: 0.0)
+    # The two ramps can take different times: after a track that fades out by
+    # itself, the next comes in almost at once while the old one's tail is
+    # taken down over whatever is left of it.
+    def crossfade(path, fade_in: FADE_SECONDS, fade_out: FADE_SECONDS, **placement)
       outgoing = @current
       incoming = @other
       incoming.set("volume", 0)
-      load(incoming, path, start, finish, gain)
+      load(incoming, path, placement[:start], placement[:finish], placement[:gain])
       @current = incoming
       @other = outgoing
       @stopped = nil
 
-      start_fade([outgoing, :level, 0], [incoming, 0, :level]) { outgoing.command("stop") }
+      start_fade([outgoing, :level, 0, fade_out], [incoming, 0, :level, fade_in]) { outgoing.command("stop") }
     end
 
     # Queues the next track on the instance that is playing, to start the
@@ -165,27 +171,42 @@ module Segue
       @current.get("idle-active") == false
     end
 
-    # Each ramp is [mpv, from, to] and they all step together, which is what
-    # makes a crossfade a crossfade rather than two sequential fades. Runs off
-    # the main thread so the display keeps redrawing and keys keep responding
-    # for the five and a half seconds this takes.
+    # Each ramp is [mpv, from, to, seconds]. They start together, which is
+    # what makes a crossfade a crossfade rather than two sequential fades, and
+    # each finishes in its own time - the whole thing is done when the longest
+    # is. Runs off the main thread so the display keeps redrawing and keys
+    # keep responding while it happens. Goes by the clock rather than counting
+    # steps, so a slow reply from mpv doesn't stretch the fade.
     #
     # :level stands for the level the music is meant to be at, read at every
     # step, so ducking part way through a fade bends it to the new level.
-    def start_fade(*ramps, seconds: FADE_STEPS * FADE_STEP_SECONDS, &after)
+    def start_fade(*ramps, &after)
       await_fade
       @fade = Thread.new do
-        (0..FADE_STEPS).each do |step|
-          ramps.each { |mpv, from, to| mpv.set("volume", level(from, to, step)) }
-          sleep seconds.to_f / FADE_STEPS
+        began = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        loop do
+          elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - began
+          ramps = ramps.reject { |ramp| move(ramp, elapsed) >= 1.0 }
+          break if ramps.empty?
+
+          sleep STEP_SECONDS
         end
         after&.call
       end
     end
 
-    def level(from, to, step)
+    # Moves one ramp to where it should be by now, and says how far along
+    # it is - 1.0 once it has got there.
+    def move(ramp, elapsed)
+      mpv, from, to, seconds = ramp
+      progress = seconds.to_f.positive? ? [elapsed / seconds, 1.0].min : 1.0
+      mpv.set("volume", level(from, to, progress))
+      progress
+    end
+
+    def level(from, to, progress)
       from, to = [from, to].map { |end_of_ramp| end_of_ramp == :level ? @level : end_of_ramp }
-      (from + (((to - from) * step).to_f / FADE_STEPS)).round(1)
+      (from + ((to - from) * progress)).round(1)
     end
   end
 end

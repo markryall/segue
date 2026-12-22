@@ -66,8 +66,10 @@ Done:
 - Found live: the daemon's state updates wake the screen with an empty key, which cancelled mark mode within 0.2s. Empty keys are now ignored, with a spec
 - Moved the key tables to `segue/keys.rb` and mpv process start/stop to `Segue::MpvProcess`, both because of size limits
 
-Still to do on this card: cues for tracks queued from a path. That needs a key for files outside the library, so it might be better as its own card"""
+Still to do on this card: cues for tracks queued from a path. That needs a key for files outside the library, so it might be better as its own card
+
+- 2026-12-22: transitions now depend on how the outgoing track ends. A start-next mark short of the end (it fades out by itself) brings the next track in at full level over 0.3s, and takes the old tail down to its cue out (at least 1s). Hard endings cut; unmarked tracks and skips keep the even 5s crossfade. Ramps are time-based at 50ms steps, with each side of a crossfade its own length"""
 created_at = "2026-12-20T05:39:33.423886Z"
-updated_at = "2026-12-20T21:53:30.790959Z"
+updated_at = "2026-12-22T10:54:06.976277Z"
 tags = ["timing"]
 priority = "high"

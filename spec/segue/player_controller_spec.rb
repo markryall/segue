@@ -18,8 +18,8 @@ RSpec.describe Segue::PlayerController, :sandboxed do
         @position = start.to_f
       end
 
-      def crossfade(path, start: nil, finish: nil, gain: nil)
-        @loads << { how: :crossfade, path: path, start: start, finish: finish, gain: gain }
+      def crossfade(path, start: nil, finish: nil, gain: nil, **ramps)
+        @loads << { how: :crossfade, path: path, start: start, finish: finish, gain: gain, **ramps }
         @position = start.to_f
       end
 
@@ -139,6 +139,41 @@ RSpec.describe Segue::PlayerController, :sandboxed do
     player.position = 150
     controller.next
     expect(player.loads.last).to include(how: :crossfade, path: end_with("two.mp3"))
+  end
+
+  it "brings the next track straight in over a track that fades out by itself" do
+    library.set_cue("one.mp3", :segue, 192)
+    library.set_cue("one.mp3", :cue_out, 199)
+    enqueue("one")
+    enqueue("two")
+    controller.next
+    player.position = 192
+    controller.next
+
+    expect(player.loads.last).to include(how: :crossfade, fade_in: 0.3, fade_out: 7.0)
+  end
+
+  it "takes a short tail down gently rather than in a jolt" do
+    library.set_cue("one.mp3", :segue, 199.5)
+    library.set_cue("one.mp3", :cue_out, 201)
+    enqueue("one")
+    enqueue("two")
+    controller.next
+    player.position = 200.8
+    controller.next
+
+    expect(player.loads.last).to include(fade_out: 1.0)
+  end
+
+  it "fades a skip out and the next track up evenly, whatever the ending" do
+    library.set_cue("one.mp3", :segue, 192)
+    enqueue("one")
+    enqueue("two")
+    controller.next
+    controller.command(:skip)
+    controller.next
+
+    expect(player.loads.last.keys).not_to include(:fade_in)
   end
 
   it "crossfades the overlap before the end when there is no start-next mark" do

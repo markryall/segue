@@ -136,10 +136,10 @@ module Segue
 
     def on_crossfade
       @notifiers.track_finished(@track)
-      advance
+      advance(**ramps(@cues, @player.position))
     end
 
-    def advance
+    def advance(**ramps)
       @track = take_next
       unless @track
         @player.fadeout
@@ -147,7 +147,7 @@ module Segue
       end
 
       started
-      @player.crossfade(Segue::Source.location(@track), **placement(@track, @cues))
+      @player.crossfade(Segue::Source.location(@track), **placement(@track, @cues), **ramps)
       when_playing_track
     end
 
