@@ -431,6 +431,27 @@ RSpec.describe Segue::PlayerController, :sandboxed do
       expect(queued_titles).to eq(%w[one two three])
     end
 
+    it "puts back a track that was paused" do
+      enqueue("one")
+      controller.next
+      controller.command(:pause)
+      controller.next
+      controller.cleanup
+
+      expect(queued_titles).to eq(%w[one])
+    end
+
+    it "does not put back a track that played to its end with autoplay off" do
+      enqueue("one")
+      controller.next
+      Segue::Preferences.new[:autoplay] = false
+      player.loads.clear
+      controller.next
+      controller.cleanup
+
+      expect(queued_titles).to be_empty
+    end
+
     it "puts nothing back when nothing was playing" do
       enqueue("one")
       controller.cleanup

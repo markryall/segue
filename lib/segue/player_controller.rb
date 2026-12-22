@@ -73,10 +73,11 @@ module Segue
 
     # Whatever was playing, or lined up to follow it, has been taken off the
     # queue and not finished, so it goes back to the front to play first next
-    # time - shutting down shouldn't lose a track.
+    # time - shutting down shouldn't lose a track. A paused or stopped one
+    # counts; one that played to its end with autoplay off doesn't.
     def cleanup
       @analysis&.stop
-      Segue::Queue.requeue([@track, @following].compact)
+      Segue::Queue.requeue([@track, @following].compact) if @suspended || @player.playing?
       @notifiers.track_suspended
       @player.fadeout
       @player.cleanup
