@@ -119,7 +119,7 @@ module Segue
 
     def row(parts, number, width)
       used = 0
-      drawn = +cursor(number, LEFT)
+      drawn = +cursor(number, left)
       parts.each do |colour, text|
         clipped = text[0, [width - used, 0].max].to_s
         next if clipped.empty?
@@ -160,7 +160,7 @@ module Segue
       @art = state
       return delete_art unless state
 
-      "#{delete_art}#{cursor(TOP + 1, ART_COLUMN)}#{transmit(path)}"
+      "#{delete_art}#{cursor(TOP + 1, art_column)}#{transmit(path)}"
     end
 
     def transmit(path)

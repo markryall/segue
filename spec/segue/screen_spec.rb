@@ -34,13 +34,13 @@ RSpec.describe Segue::Screen do
     it "places the first line at the top left rather than wherever the cursor was" do
       screen.render({ top: [[0, "Now Playing"]] })
 
-      expect(written).to start_with("\e[1;2H")
+      expect(written).to start_with("\e[1;5H")
     end
 
     it "puts each line on its own row at the same margin" do
       screen.render({ top: [[0, "one"], [0, "\n"], [0, "two"]] })
 
-      expect(written).to include("one\e[0m\e[96X\e[2;2H\e[0mtwo")
+      expect(written).to include("one\e[0m\e[89X\e[2;5H\e[0mtwo")
     end
 
     it "renders colour zero as a reset, since that was curses' default pair" do
@@ -58,7 +58,7 @@ RSpec.describe Segue::Screen do
     it "erases every row of a pane so a shorter panel leaves nothing behind" do
       screen.render({ top: [[0, "short"]] })
 
-      expect(written).to include("short\e[0m\e[94X").and(include("\e[2;2H\e[0m\e[99X"))
+      expect(written).to include("short\e[0m\e[87X").and(include("\e[2;5H\e[0m\e[92X"))
     end
 
     it "never clears to the end of the screen, which would cut through the art" do
@@ -70,13 +70,13 @@ RSpec.describe Segue::Screen do
     it "draws the list pane below the top pane, starting where the art ends" do
       screen.render({ top: [[0, "playing"]], list: [[0, "Playlist"]] })
 
-      expect(written).to include("\e[10;2H\e[0mPlaylist")
+      expect(written).to include("\e[10;5H\e[0mPlaylist")
     end
 
     it "draws the footer on the last row" do
       screen.render({ footer: [[6, "q"], [8, " quit"]] })
 
-      expect(written).to include("\e[24;2H\e[38;5;6mq\e[38;5;8m quit")
+      expect(written).to include("\e[24;5H\e[38;5;6mq\e[38;5;8m quit")
     end
 
     it "drops list lines that would run past the list pane into the footer" do
@@ -90,33 +90,33 @@ RSpec.describe Segue::Screen do
     it "erases the rows of a pane it was given nothing for" do
       screen.render({ top: [[0, "playing"]] })
 
-      expect(written).to include("\e[24;2H\e[0m\e[99X")
+      expect(written).to include("\e[24;5H\e[0m\e[92X")
     end
 
     it "clips a line to the terminal rather than letting it wrap" do
       screen(columns: 20).render({ top: [[0, "a" * 40]] })
 
-      expect(written).to include("a" * 19)
-      expect(written).not_to include("a" * 20)
+      expect(written).to include("a" * 16)
+      expect(written).not_to include("a" * 17)
     end
 
     it "clips a line to the left of the art when there is art beside it" do
       screen.render({ top: [[0, "a" * 80]] }, artwork: cover)
 
-      expect(written).to include("a" * 44)
-      expect(written).not_to include("a" * 45)
+      expect(written).to include("a" * 74)
+      expect(written).not_to include("a" * 75)
     end
 
     it "starts a fresh row at the margin even when the row before was clipped" do
       screen(columns: 20).render({ top: [[0, "a" * 40], [0, "\n"], [0, "next"]] })
 
-      expect(written).to include("\e[2;2H\e[0mnext")
+      expect(written).to include("\e[2;3H\e[0mnext")
     end
 
     it "keeps the full width for text when there is no art" do
       screen(columns: 20).render({ top: [[0, "a" * 40]] })
 
-      expect(written).to include("a" * 19)
+      expect(written).to include("a" * 16)
     end
   end
 
@@ -127,10 +127,16 @@ RSpec.describe Segue::Screen do
       expect(written).to include("\e_Ga=T,f=100,i=1,c=16,r=8,C=1,q=2,m=0;")
     end
 
-    it "puts the image beside the panel" do
+    it "keeps the margin wider on a wider terminal, up to a point" do
+      screen(columns: 200).render({ top: [[0, "Now Playing"]] })
+
+      expect(written).to start_with("\e[1;9H")
+    end
+
+    it "puts the image against the right margin" do
       screen.render({ top: [[0, "playing"]] }, artwork: cover)
 
-      expect(written).to include("\e[2;48H\e_Ga=T")
+      expect(written).to include("\e[2;81H\e_Ga=T")
     end
 
     it "does not send the image again on the next frame" do
@@ -176,7 +182,7 @@ RSpec.describe Segue::Screen do
       output.truncate(output.rewind)
       panel.render({ top: [[0, "playing"]] }, artwork: cover)
 
-      expect(written).to include("\e[9;2H\e[0m\e[44X").and(include("\e[10;2H\e[0m\e[99X"))
+      expect(written).to include("\e[9;5H\e[0m\e[74X").and(include("\e[10;5H\e[0m\e[92X"))
     end
 
     it "wipes the screen on the frame that sends the art, since the text has moved over" do
@@ -317,8 +323,8 @@ RSpec.describe Segue::Screen do
       output = screen.instance_variable_get(:@output)
       screen.render({ body: [[0, "one\n"], [0, "two\n"]], footer: [[0, "keys"]] })
 
-      expect(output.string).to include("\e[1;2H\e[0mone").and(include("\e[2;2H\e[0mtwo"))
-                                                         .and(include("\e[10;2H\e[0mkeys"))
+      expect(output.string).to include("\e[1;3H\e[0mone").and(include("\e[2;3H\e[0mtwo"))
+                                                         .and(include("\e[10;3H\e[0mkeys"))
     end
   end
 end

@@ -5,13 +5,18 @@ module Segue
   # terminal and whether there is art to make room for. Mixed into Screen.
   module ScreenLayout
     ART_CELLS = 16
-    ART_COLUMN = 48
     # Cells are about twice as tall as they are wide, so half as many rows as
     # columns keeps a square cover square.
     ART_ROWS = ART_CELLS / 2
     FALLBACK_SIZE = [24, 80].freeze
     GAP = 2
-    LEFT = 2
+    # The margin either side grows with the terminal, so a wide one isn't all
+    # crammed against its left edge - within these bounds, in columns.
+    MARGIN_SHARE = 0.04
+    MIN_MARGIN = 2
+    MAX_MARGIN = 8
+    # Narrower than this beside the art, and the art is left out instead.
+    MIN_TEXT = 30
     TOP = 1
     # The image hangs below the last line of the top pane, so this is the
     # first row that is clear of it, and where the list starts.
@@ -47,15 +52,30 @@ module Segue
     end
 
     def text_width(artwork)
-      artwork ? ART_COLUMN - LEFT - GAP : full_width
+      artwork ? art_column - GAP - left : full_width
     end
 
+    # Everything between the margins.
     def full_width
-      columns - LEFT + 1
+      [columns - (2 * margin), 0].max
+    end
+
+    # The first column text is drawn in.
+    def left
+      margin + 1
+    end
+
+    # The art sits against the right margin.
+    def art_column
+      columns - margin - ART_CELLS + 1
+    end
+
+    def margin
+      (columns * MARGIN_SHARE).round.clamp(MIN_MARGIN, MAX_MARGIN)
     end
 
     def room_for_art?
-      columns >= ART_COLUMN + ART_CELLS
+      art_column - GAP - left >= MIN_TEXT
     end
 
     def columns
