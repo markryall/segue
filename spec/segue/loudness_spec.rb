@@ -46,6 +46,14 @@ RSpec.describe Segue::Loudness, :sandboxed do
       expect(described_class.target).to eq(-16.0)
     end
 
+    it "keeps its target through being turned off and on" do
+      described_class.command("-14")
+      described_class.command("off")
+      described_class.command("on")
+
+      expect(described_class.target).to eq(-14.0)
+    end
+
     it "takes a target, with or without its minus sign" do
       described_class.command("14")
       expect(described_class.target).to eq(-14.0)

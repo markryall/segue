@@ -10,7 +10,21 @@ RSpec.describe Segue::NowPlaying do
   it "shows the clock, the status and the preferences" do
     state = { status: "Now Waiting", autoplay: true, crossfade: false, scrobble: false }
 
-    expect(text(state)).to eq("21:00:00\nNow Waiting\n+autoplay -crossfade -scrobble\n")
+    expect(text(state)).to eq("21:00:00\nNow Waiting\n+autoplay -crossfade -loudness -scrobble\n")
+  end
+
+  it "shows what evening out is doing to the playing track beside it" do
+    state = { status: "Now Playing", track: { title: "Roads", length: 305 }, remaining: 61, loudness: true,
+              gain: -6.5 }
+
+    expect(text(state)).to include("+loudness -6.5dB")
+  end
+
+  it "shows no gain with evening out off, or for a track not measured" do
+    track = { title: "Roads", length: 305 }
+
+    expect(text({ track: track, loudness: false, gain: -6.5 })).to include("-loudness -scrobble")
+    expect(text({ track: track, loudness: true, gain: 0.0 })).to include("+loudness -scrobble")
   end
 
   it "shows the playing track and how long it has left" do

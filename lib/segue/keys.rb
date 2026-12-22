@@ -3,7 +3,9 @@
 # The player's keys, in one place so the help line is drawn from the same
 # tables the screen dispatches from.
 module Segue
-  KEYS = { " " => :pause, "n" => :skip, "p" => :play, "s" => :stop, "d" => :duck }.freeze
+  KEYS = {
+    " " => :pause, "n" => :skip, "p" => :play, "s" => :stop, "d" => :duck, "a" => :autoplay, "l" => :loudness
+  }.freeze
   # Keys that act on the playlist pane rather than on what is playing. The
   # arrows arrive as the escape sequences a terminal sends for them.
   PLAYLIST_KEYS = {

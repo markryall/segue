@@ -40,6 +40,8 @@ RSpec.describe Segue::PlayerController, :sandboxed do
       def time = @position.round
       def fadein = nil
       def duck(level, seconds) = (@ducks ||= []) << [level, seconds]
+      attr_accessor :gain
+
       def ducks = @ducks || []
 
       def playing? = !@loads.empty?
@@ -400,6 +402,37 @@ RSpec.describe Segue::PlayerController, :sandboxed do
     controller.next
 
     expect(controller.state).to include(status: "Now Waiting", track: nil)
+  end
+
+  describe "keys for settings" do
+    it "turns autoplay off and back on" do
+      controller.command(:autoplay)
+      expect(controller.state[:autoplay]).to be(false)
+
+      controller.command(:autoplay)
+      expect(controller.state[:autoplay]).to be(true)
+    end
+
+    it "turns evening out off for the playing track at once, and back on" do
+      library.record_loudness("one.mp3", { lufs: -9.5, peak: 0.0 })
+      enqueue("one")
+      controller.next
+      expect(controller.state).to include(loudness: true, gain: -6.5)
+
+      controller.command(:loudness)
+      expect(player.gain).to eq(0.0)
+      expect(controller.state).to include(loudness: false, gain: 0.0)
+
+      controller.command(:loudness)
+      expect(player.gain).to eq(-6.5)
+    end
+
+    it "keeps a target set from the command line through turning it off and on" do
+      Segue::Preferences.new[:loudness] = -14.0
+      2.times { controller.command(:loudness) }
+
+      expect(Segue::Loudness.target).to eq(-14.0)
+    end
   end
 
   describe "talk-over" do

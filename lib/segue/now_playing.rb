@@ -29,8 +29,18 @@ module Segue
       state[:ducked] ? [[0, "  "], [11, "▼ ducked"]] : []
     end
 
+    # The playing track's gain goes beside +loudness, so what evening out is
+    # doing to it can be seen - and nothing for a track not measured yet.
     def preferences(state)
-      %i[autoplay crossfade scrobble].map { |name| "#{state[name] ? "+" : "-"}#{name}" }.join(" ")
+      %i[autoplay crossfade loudness scrobble].map do |name|
+        flag = "#{state[name] ? "+" : "-"}#{name}"
+        name == :loudness && state[:loudness] && gain(state) ? "#{flag} #{gain(state)}" : flag
+      end.join(" ")
+    end
+
+    def gain(state)
+      gain = state[:gain]
+      format("%+.1fdB", gain) if state[:track] && gain && !gain.zero?
     end
 
     # Artist and album are left out entirely when the file had no such tag,

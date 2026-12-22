@@ -8,6 +8,7 @@ require_relative "handover"
 require_relative "ducking"
 require_relative "live_cues"
 require_relative "loudness"
+require_relative "toggles"
 require_relative "library"
 require_relative "paths"
 require_relative "player"
@@ -25,6 +26,7 @@ module Segue
     include Segue::Transitions
     include Segue::LiveCues
     include Segue::Ducking
+    include Segue::Toggles
 
     def initialize(player: nil, notifiers: nil, clock: -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) })
       @clock = clock
@@ -78,14 +80,15 @@ module Segue
     end
 
     COMMANDS = %i[pause play stop skip].freeze
+    # Commands acted on as they arrive rather than on the next tick.
+    ACTIONS = { duck: :duck, autoplay: :toggle_autoplay, loudness: :toggle_loudness }.freeze
 
     # Commands land as the same flags the queue subcommands set, so a client
     # on the socket and a subcommand in another shell are acted on alike.
     def command(name, cue: nil)
       name = name.to_sym
-      return mark(cue) if name == :mark
-      return unmark(cue) if name == :unmark
-      return duck if name == :duck
+      return send(name, cue) if %i[mark unmark].include?(name)
+      return send(ACTIONS[name]) if ACTIONS.key?(name)
 
       @preferences[name] = true if COMMANDS.include?(name)
     end
@@ -162,6 +165,7 @@ module Segue
     def started
       @cues = cues_for(@track)
       @handover = Segue::Handover.new(@cues, @clock)
+      @gain = Segue::Loudness.for(@track, library)
       @artwork = Segue::Artwork.for(@track)
       @notifiers.track_started(@track, @artwork)
       @prefetch = Segue::Prefetch.call(Segue::Queue.peek) unless @prefetch&.alive?

@@ -118,6 +118,11 @@ module Segue
       true
     end
 
+    # Turns the playing track up or down, in dB, as it plays.
+    def gain=(gain)
+      @current.set("volume-gain", gain.to_f)
+    end
+
     # Moves where the playing track stops, as it plays.
     def finish_at(finish)
       @finishes[@current] = finish

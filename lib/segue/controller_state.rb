@@ -28,12 +28,14 @@ module Segue
         intro: @cues.until(:intro, @position)&.ceil,
         outro: @cues.until(:outro, @position)&.ceil,
         marks: @cues.marks,
+        gain: @gain,
         markable: markable?
       }
     end
 
     def flags
-      FLAGS.to_h { |name| [name, @preferences[name] ? true : false] }.merge(ducked: ducked?)
+      FLAGS.to_h { |name| [name, @preferences[name] ? true : false] }
+           .merge(ducked: ducked?, loudness: !Segue::Loudness.target(@preferences).nil?)
     end
   end
 end

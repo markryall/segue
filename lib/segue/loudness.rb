@@ -38,21 +38,24 @@ module Segue
       gain(track[:key] && library&.loudness([track[:key]])&.fetch(track[:key], nil))
     end
 
-    # The target in LUFS, or nil when evening out is off.
+    # The target in LUFS, or nil when evening out is off. Off is a flag of
+    # its own, so turning it back on finds the target it had.
     def target(preferences = Segue::Preferences.new)
-      setting = preferences[:loudness]
-      return DEFAULT_TARGET if setting.nil?
+      return if preferences[:loudness_off]
 
-      setting.is_a?(Numeric) ? setting.to_f : nil
+      setting = preferences[:loudness]
+      setting.is_a?(Numeric) ? setting.to_f : DEFAULT_TARGET
     end
 
-    # segue loudness on|off|-14
+    # segue loudness on|off|-14 - a target turns it on as well.
     def command(value)
       preferences = Segue::Preferences.new
       case value
-      when "on" then preferences[:loudness] = nil
-      when "off" then preferences[:loudness] = false
-      when /\A-?\d+(\.\d+)?\z/ then preferences[:loudness] = -value.to_f.abs
+      when "on" then preferences[:loudness_off] = false
+      when "off" then preferences[:loudness_off] = true
+      when /\A-?\d+(\.\d+)?\z/
+        preferences[:loudness] = -value.to_f.abs
+        preferences[:loudness_off] = false
       end
       current = target(preferences)
       puts current ? "evening out loudness to #{current} LUFS" : "playing tracks at the loudness they were mastered at"

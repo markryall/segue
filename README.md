@@ -248,6 +248,7 @@ A number of features can be turned on/off while the player is running that will 
 
 `segue autoplay off` will cause the player to stop and politely wait after the current track has finished.
 `segue autoplay on` and tracks will start playing again.
+`a` in the player flips it either way.
 
 `segue crossfade off` will turn off crossfading so new tracks will start once the previous one is completely
 finished.
@@ -255,8 +256,10 @@ finished.
 `segue loudness off` will play every track at the level it was mastered at. Otherwise each track that
 `segue analyse` has measured is turned up or down to sound as loud as the rest: to -16 LUFS by default, or
 `segue loudness -14` for another target, and `segue loudness on` to go back to -16. A quiet track is only turned up
-as far as its peak allows, so it never clips, and a track not measured yet plays as it is. The change takes effect
-from the next track.
+as far as its peak allows, so it never clips, and a track not measured yet plays as it is. From another shell the
+change takes effect from the next track; `l` in the player flips it for the playing track at once, which is the way
+to hear what it's doing, and keeps whatever target was set. The header shows `+loudness` with the playing track's
+gain beside it, `-6.5dB` say.
 
 `segue scrobble on` will turn on last.fm scrobbling - you will require your own application api key and secret
 to enable this.
