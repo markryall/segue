@@ -1,5 +1,5 @@
 name = "Loudness normalisation"
-status = "todo"
+status = "done"
 description = """
 Tracks from different eras and masters play at a consistent perceived loudness.
 
@@ -11,9 +11,17 @@ Tracks from different eras and masters play at a consistent perceived loudness.
 
 ## Notes
 - The scanner already runs ffmpeg over every file, but a loudness pass decodes the whole file, which is much slower than reading tags. It needs to be a separate, resumable pass (`segue scan --loudness`?) rather than slowing the tag scan
-- The gain has to combine with the fade and duck volumes rather than fight them. Probably mpv's `af` volume or `replaygain` options, so the fade keeps using the `volume` property"""
+- The gain has to combine with the fade and duck volumes rather than fight them. Probably mpv's `af` volume or `replaygain` options, so the fade keeps using the `volume` property
+
+- Built 2026-12-22. Measured in the same decode as `segue analyse` rather than a pass of its own: ffmpeg splits the audio, one side thinned to 8kHz mono for the cue curve, the other at full quality through `ebur128`. Analysis VERSION 3, so every track was listened to again
+- Sample peak, not true peak: true peak oversamples and made each listen about 4x slower (≈4½h for the collection vs ≈1h40)
+- Stored in a `loudness` table (key, lufs, peak) beside `analysis`
+- Played as mpv's `volume-gain`, which stacks on the `volume` that fades and ducking ramp. Set before every load, and sent as a per-file option on a gapless follow, so it changes exactly as the followed track starts
+- Gain = target − LUFS; turning up is capped at peak + 1dB of headroom, and at +12dB. Unmeasured tracks play at 0dB
+- `segue loudness on|off|<target>` (default -16 LUFS)
+- Not done: carts (their files aren't library tracks, so nothing measures them), ReplayGain tag fallback"""
 created_at = "2026-12-20T05:39:33.455757Z"
-updated_at = "2026-12-20T05:39:33.455757Z"
+updated_at = "2026-12-22T10:42:42.663303Z"
 tags = [
     "audio",
     "library",

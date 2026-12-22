@@ -24,6 +24,12 @@ module Segue
       CREATE TABLE IF NOT EXISTS analysis (
         key TEXT PRIMARY KEY, size INTEGER, mtime INTEGER, version INTEGER NOT NULL
       );
+
+      -- How loud a listen found each track: integrated loudness in LUFS and
+      -- sample peak in dBFS, which playback evens out.
+      CREATE TABLE IF NOT EXISTS loudness (
+        key TEXT PRIMARY KEY, lufs REAL NOT NULL, peak REAL NOT NULL
+      );
     SQL
 
     # The marks for each key asked about, a hand-set mark taking the place of
@@ -59,10 +65,11 @@ module Segue
     # What a listen found replaces whatever the last one did, all at once, so
     # a mark that is no longer there doesn't linger. Hand-set marks are left
     # alone.
-    def record_analysis(track, marks, version)
+    def record_analysis(track, marks, version, loudness: nil)
       transaction do
         @db.execute "DELETE FROM cues WHERE key = ? AND source = ?", [track[:key], DETECTED]
         marks.each { |name, seconds| set_cue(track[:key], name, seconds, source: DETECTED) }
+        record_loudness(track[:key], loudness)
         @db.execute <<~SQL, [track[:key], track[:size], track[:mtime], version]
           INSERT INTO analysis (key, size, mtime, version) VALUES (?, ?, ?, ?)
           ON CONFLICT(key) DO UPDATE SET size = excluded.size, mtime = excluded.mtime, version = excluded.version
@@ -80,6 +87,22 @@ module Segue
         ORDER BY tracks.id
       SQL
       rows.map { |row| track(row) }
+    end
+
+    # { lufs:, peak: } for each key asked about that has been measured.
+    def loudness(keys)
+      keys = keys.compact.uniq
+      return {} if keys.empty?
+
+      rows = @db.execute("SELECT * FROM loudness WHERE key IN (#{(["?"] * keys.length).join(",")})", keys)
+      rows.to_h { |row| [row["key"], { lufs: row["lufs"], peak: row["peak"] }] }
+    end
+
+    def record_loudness(key, loudness)
+      @db.execute "DELETE FROM loudness WHERE key = ?", [key]
+      return unless loudness
+
+      @db.execute "INSERT INTO loudness (key, lufs, peak) VALUES (?, ?, ?)", [key, loudness[:lufs], loudness[:peak]]
     end
 
     def clear_cue(key, name, source: MANUAL)

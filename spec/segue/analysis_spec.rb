@@ -9,6 +9,25 @@ RSpec.describe Segue::Analysis do
 
   silent = -Float::INFINITY
 
+  describe ".loudness" do
+    def summary(lufs, peak)
+      "[Parsed_ebur128_5 @ 0x1] Summary:\n\n  Integrated loudness:\n    I:         #{lufs} LUFS\n    " \
+        "Threshold: -27.6 LUFS\n\n  Sample peak:\n    Peak:       #{peak} dBFS\n"
+    end
+
+    it "reads the integrated loudness and peak from ebur128's summary" do
+      expect(described_class.loudness(summary("-17.5", "-0.3"))).to eq(lufs: -17.5, peak: -0.3)
+    end
+
+    it "measures nothing in silence" do
+      expect(described_class.loudness(summary("-70.0", "-inf"))).to be_nil
+    end
+
+    it "measures nothing when ffmpeg never got to the summary" do
+      expect(described_class.loudness("Invalid data found when processing input")).to be_nil
+    end
+  end
+
   describe ".cues" do
     it "starts the next track as a hard ending stops, so the handover is a cut" do
       expect(described_class.cues(curve([180, -20]))).to eq(segue: 180.0)

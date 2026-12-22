@@ -80,11 +80,11 @@ module Segue
 
     # Loading is done up front and the instances swapped straight away, so the
     # incoming track is what time/remaining/playing? report while it fades up.
-    def crossfade(path, start: nil, finish: nil)
+    def crossfade(path, start: nil, finish: nil, gain: 0.0)
       outgoing = @current
       incoming = @other
       incoming.set("volume", 0)
-      load(incoming, path, start, finish)
+      load(incoming, path, start, finish, gain)
       @current = incoming
       @other = outgoing
       @stopped = nil
@@ -97,8 +97,8 @@ module Segue
     # watching the position from outside could manage. For a hard ending,
     # where fading the next track up would only make its opening quiet, and
     # for playing tracks back to back with crossfading off.
-    def follow(path, start: nil, finish: nil)
-      @current.append(path, start: start, finish: finish)
+    def follow(path, start: nil, finish: nil, gain: 0.0)
+      @current.append(path, start: start, finish: finish, gain: gain)
       @following = finish || :end
     end
 
@@ -118,12 +118,12 @@ module Segue
       @current.finish_at(finish)
     end
 
-    def play(path = nil, start: nil, finish: nil)
+    def play(path = nil, start: nil, finish: nil, gain: 0.0)
       if path
         @current.set("volume", @level)
-        load(@current, path, start, finish)
+        load(@current, path, start, finish, gain)
       elsif @stopped
-        load(@current, @stopped[:path], @stopped[:time], @finishes[@current])
+        load(@current, @stopped[:path], @stopped[:time], @finishes[@current], @stopped[:gain])
       else
         @current.set("pause", false)
       end
@@ -139,7 +139,7 @@ module Segue
     # then just carries on as from a pause.
     def stop
       path = @current.get("path")
-      @stopped = path && { path: path, time: @current.get("time-pos") }
+      @stopped = path && { path: path, time: @current.get("time-pos"), gain: @current.get("volume-gain") }
       @current.command("stop")
     end
 
@@ -155,10 +155,10 @@ module Segue
 
     # Each instance remembers where its own track stops, since the two swap
     # over at every crossfade.
-    def load(mpv, path, start, finish)
+    def load(mpv, path, start, finish, gain)
       @finishes[mpv] = finish
       @following = nil
-      mpv.load(path, start: start, finish: finish)
+      mpv.load(path, start: start, finish: finish, gain: gain || 0.0)
     end
 
     def loaded?

@@ -23,6 +23,8 @@ when "clear"
   Segue.clear
 when "crossfade"
   Segue.crossfade(ARGV.shift)
+when "loudness"
+  Segue::Loudness.command(ARGV.shift)
 when "cue"
   Segue::CueCommand.new.call(ARGV)
 when "daemon"
@@ -79,6 +81,7 @@ else
   puts "  daemon: run the player with no screen, in the foreground (player starts one by itself)"
   puts "  history: display play history"
   puts "  list: list current queue"
+  puts "  loudness on/off/-16: even out how loud tracks sound, to a target in LUFS (default -16)"
   puts "  mark in|intro|next|outro|out: mark the playing track where it has got to"
   puts "  unmark in|intro|next|outro|out: clear a mark set by hand on the playing track"
   puts "  pause: pause current track (resume with play)"

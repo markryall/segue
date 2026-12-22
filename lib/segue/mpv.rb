@@ -64,10 +64,12 @@ module Segue
     # before loading - they apply to the next file loaded and stay until set
     # again, so both are always set, to "none" when there is no such mark.
     # mpv then stops at the end mark by itself, exactly as at the end of the
-    # file, rather than relying on someone noticing the time.
-    def load(path, start: nil, finish: nil)
+    # file, rather than relying on someone noticing the time. The gain, in dB,
+    # is the same: always set, so one track's can't carry over to the next.
+    def load(path, start: nil, finish: nil, gain: 0.0)
       set("start", seconds_or_none(start&.positive? ? start : nil))
       set("end", seconds_or_none(finish))
+      set("volume-gain", gain.to_f)
       command("loadfile", path, "replace")
       wait_for_load
     end
@@ -91,11 +93,12 @@ module Segue
     end
 
     # Queues a file to play after the current one, which mpv does without a
-    # gap. Start and end go with the entry, so they can't leak from the file
-    # before it - and need mpv 0.38 or later, which added the index argument
-    # that comes before them.
-    def append(path, start: nil, finish: nil)
-      options = "start=#{seconds_or_none(start&.positive? ? start : nil)},end=#{seconds_or_none(finish)}"
+    # gap. Start, end and gain go with the entry, so they can't leak from the
+    # file before it and change exactly as it starts - and need mpv 0.38 or
+    # later, which added the index argument that comes before them.
+    def append(path, start: nil, finish: nil, gain: 0.0)
+      options = "start=#{seconds_or_none(start&.positive? ? start : nil)},end=#{seconds_or_none(finish)}," \
+                "volume-gain=#{format("%.1f", gain.to_f)}"
       command("loadfile", path, "append", -1, options)
     end
 

@@ -48,6 +48,12 @@ module Segue
       @preferences.crossfade? && !@cues.cut? && @handover.due?(@player.position, overlap)
     end
 
+    # Where a track starts and stops, and how far up or down to turn it so it
+    # sounds as loud as the rest - looked up as it starts, like its cues.
+    def placement(track, cues)
+      { start: cues.start, finish: cues.marks[:cue_out], gain: Segue::Loudness.for(track, library) }
+    end
+
     # Taken off the queue as it is handed over, so the playlist stops showing
     # it as still to come. Nothing queued yet is asked about again next tick,
     # in case something turns up in time.
@@ -55,7 +61,7 @@ module Segue
       @following = @queue.next
       if @following
         cues = cues_for(@following)
-        @player.follow(Segue::Source.location(@following), start: cues.start, finish: cues.marks[:cue_out])
+        @player.follow(Segue::Source.location(@following), **placement(@following, cues))
       end
       when_playing_track
     end

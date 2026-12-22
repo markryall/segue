@@ -95,9 +95,9 @@ RSpec.describe Segue::Analyser, :sandboxed do
 
   it "does not record a track whose file went away while it was being read" do
     track("a.mp3")
-    allow(Segue::Analysis).to receive(:levels) do |path|
+    allow(Segue::Analysis).to receive(:listen) do |path|
       FileUtils.rm(path)
-      []
+      { levels: [], loudness: nil }
     end
     analyser.run
 
@@ -110,6 +110,22 @@ RSpec.describe Segue::Analyser, :sandboxed do
     analyser.run
 
     expect(library.unanalysed(described_class::VERSION)).to be_empty
+  end
+
+  it "records how loud each track is" do
+    track("a.mp3")
+    analyser.run
+
+    expect(library.loudness(["a.mp3"])["a.mp3"]).to include(lufs: be_between(-30, -10), peak: be_between(-20, -15))
+  end
+
+  it "forgets a loudness that a later listen could not measure" do
+    track("a.mp3")
+    analyser.run
+    File.write(File.join(root, "a.mp3"), "not audio")
+    analyser.run(library.fetch([1]))
+
+    expect(library.loudness(["a.mp3"])).to be_empty
   end
 
   it "says when there is nothing to do" do

@@ -7,6 +7,7 @@ require_relative "transitions"
 require_relative "handover"
 require_relative "ducking"
 require_relative "live_cues"
+require_relative "loudness"
 require_relative "library"
 require_relative "paths"
 require_relative "player"
@@ -146,7 +147,7 @@ module Segue
       end
 
       started
-      @player.crossfade(Segue::Source.location(@track), start: @cues.start, finish: @cues.marks[:cue_out])
+      @player.crossfade(Segue::Source.location(@track), **placement(@track, @cues))
       when_playing_track
     end
 
@@ -172,7 +173,7 @@ module Segue
       return when_empty unless @track
 
       started
-      @player.play(Segue::Source.location(@track), start: @cues.start, finish: @cues.marks[:cue_out])
+      @player.play(Segue::Source.location(@track), **placement(@track, @cues))
       when_playing_track
     end
 

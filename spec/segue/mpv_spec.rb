@@ -74,8 +74,27 @@ RSpec.describe Segue::Mpv do
     mpv = serving { |request| ok(request, request["command"] == %w[get_property time-pos] ? 2.5 : nil) }
     mpv.load("/music/roads.flac", start: 2.5, finish: 192)
 
-    expect(@fake.requests.map { |request| request["command"] }.first(3)).to eq(
-      [%w[set_property start 2.500], %w[set_property end 192.000], ["loadfile", "/music/roads.flac", "replace"]]
+    expect(@fake.requests.map { |request| request["command"] }.first(4)).to eq(
+      [%w[set_property start 2.500], %w[set_property end 192.000], ["set_property", "volume-gain", 0.0],
+       ["loadfile", "/music/roads.flac", "replace"]]
+    )
+  end
+
+  it "sets the gain before loading, back to none when there is none" do
+    mpv = serving { |request| ok(request, request["command"] == %w[get_property time-pos] ? 0 : nil) }
+    mpv.load("/music/roads.flac", gain: -6.5)
+    mpv.load("/music/roads.flac")
+
+    gains = @fake.requests.map { |request| request["command"] }.select { |command| command[1] == "volume-gain" }
+    expect(gains).to eq([["set_property", "volume-gain", -6.5], ["set_property", "volume-gain", 0.0]])
+  end
+
+  it "sends the gain with a track queued to follow, so it changes as that track starts" do
+    mpv = serving { |request| ok(request, nil) }
+    mpv.append("/music/roads.flac", finish: 192, gain: 3)
+
+    expect(@fake.requests.last["command"]).to eq(
+      ["loadfile", "/music/roads.flac", "append", -1, "start=none,end=192.000,volume-gain=3.0"]
     )
   end
 

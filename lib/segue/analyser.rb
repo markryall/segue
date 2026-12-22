@@ -17,7 +17,8 @@ module Segue
   class Analyser
     # Bump this when the analysis changes, and every track is due again.
     # 2: a hard ending is marked to start the next track as it stops.
-    VERSION = 2
+    # 3: loudness is measured too.
+    VERSION = 3
     PROGRESS_SECONDS = 10
 
     # Every track not yet listened to, or just the ids given, listened to
@@ -55,7 +56,7 @@ module Segue
 
     def start(total)
       @total = total
-      @done = @marked = @missing = 0
+      @done = @marked = @measured = @missing = 0
       @started = @reported = Time.now
     end
 
@@ -96,19 +97,21 @@ module Segue
       path = track[:path]
       return :missing unless File.file?(path)
 
-      levels = Segue::Analysis.levels(path)
-      return :missing if levels.empty? && !File.file?(path)
+      heard = Segue::Analysis.listen(path)
+      return :missing if heard[:levels].empty? && !File.file?(path)
 
-      Segue::Analysis.cues(levels)
+      [Segue::Analysis.cues(heard[:levels]), heard[:loudness]]
     end
 
-    def record(track, marks)
+    def record(track, heard)
       @done += 1
-      if marks == :missing
+      if heard == :missing
         @missing += 1
       else
-        @library.record_analysis(track, marks, VERSION)
+        marks, loudness = heard
+        @library.record_analysis(track, marks, VERSION, loudness: loudness)
         @marked += 1 unless marks.empty?
+        @measured += 1 if loudness
       end
       report if Time.now - @reported >= PROGRESS_SECONDS
     end
@@ -117,7 +120,8 @@ module Segue
       @reported = Time.now
       elapsed = @reported - @started
       rate = elapsed.positive? ? @done / elapsed : 0
-      line = "#{@done}/#{@total} analysed in #{elapsed.round}s (#{rate.round(1)}/s), #{@marked} with cues"
+      line = "#{@done}/#{@total} analysed in #{elapsed.round}s (#{rate.round(1)}/s), " \
+             "#{@marked} with cues, #{@measured} with loudness"
       line += ", #{@missing} not found" if @missing.positive?
       line += ", about #{eta(rate)} to go" if rate.positive? && @done < @total
       @out.puts line

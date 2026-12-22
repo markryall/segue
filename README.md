@@ -133,6 +133,9 @@ It only ever reads the collection from where it was scanned - never from a remot
 reading every byte - and does nothing when that isn't there, so run it with the drive attached. A track that
 can't be found is left for the next run rather than marked as done.
 
+The same listen measures how loud each track is (its EBU R128 integrated loudness, and its peak), so tracks from
+different eras and masters can be played at about the same level - see `segue loudness` below.
+
 Marks are kept in the index against the track rather than in the queue, so a rescan leaves them alone, and one
 set while a track is waiting in the queue still counts when it plays. The playlist's start times and lengths
 come from them too. Tracks queued from a path rather than from the index have no marks.
@@ -242,6 +245,12 @@ A number of features can be turned on/off while the player is running that will 
 
 `segue crossfade off` will turn off crossfading so new tracks will start once the previous one is completely
 finished.
+
+`segue loudness off` will play every track at the level it was mastered at. Otherwise each track that
+`segue analyse` has measured is turned up or down to sound as loud as the rest: to -16 LUFS by default, or
+`segue loudness -14` for another target, and `segue loudness on` to go back to -16. A quiet track is only turned up
+as far as its peak allows, so it never clips, and a track not measured yet plays as it is. The change takes effect
+from the next track.
 
 `segue scrobble on` will turn on last.fm scrobbling - you will require your own application api key and secret
 to enable this.

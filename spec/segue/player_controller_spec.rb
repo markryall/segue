@@ -13,20 +13,20 @@ RSpec.describe Segue::PlayerController, :sandboxed do
         @position = 0.0
       end
 
-      def play(path = nil, start: nil, finish: nil)
-        @loads << { how: :play, path: path, start: start, finish: finish }
+      def play(path = nil, start: nil, finish: nil, gain: nil)
+        @loads << { how: :play, path: path, start: start, finish: finish, gain: gain }
         @position = start.to_f
       end
 
-      def crossfade(path, start: nil, finish: nil)
-        @loads << { how: :crossfade, path: path, start: start, finish: finish }
+      def crossfade(path, start: nil, finish: nil, gain: nil)
+        @loads << { how: :crossfade, path: path, start: start, finish: finish, gain: gain }
         @position = start.to_f
       end
 
       attr_accessor :moved_on
 
-      def follow(path, start: nil, finish: nil)
-        @loads << { how: :follow, path: path, start: start, finish: finish }
+      def follow(path, start: nil, finish: nil, gain: nil)
+        @loads << { how: :follow, path: path, start: start, finish: finish, gain: gain }
       end
 
       def followed? = @moved_on
@@ -71,6 +71,33 @@ RSpec.describe Segue::PlayerController, :sandboxed do
     controller.next
 
     expect(player.loads.last).to include(how: :play, start: 2.5, finish: 190)
+  end
+
+  it "turns a track down by however far it is louder than the target" do
+    library.record_loudness("one.mp3", { lufs: -9.5, peak: 0.0 })
+    enqueue("one")
+    controller.next
+
+    expect(player.loads.last).to include(gain: -6.5)
+  end
+
+  it "plays a track that has not been measured as it is" do
+    enqueue("one")
+    controller.next
+
+    expect(player.loads.last).to include(gain: 0.0)
+  end
+
+  it "evens out the loudness of a track that follows with no gap too" do
+    library.record_loudness("two.mp3", { lufs: -20.0, peak: -8.0 })
+    library.set_cue("one.mp3", :segue, 200)
+    enqueue("one")
+    enqueue("two")
+    controller.next
+    player.position = 199
+    controller.next
+
+    expect(player.loads.last).to include(how: :follow, gain: 4.0)
   end
 
   it "plays a track with no cues from the top to the end of the file" do

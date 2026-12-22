@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "open3"
+
 module Segue
   # Listens to a track - decodes the whole of it, which is what makes this
   # slow and why it is a pass of its own rather than part of a scan - and
@@ -37,11 +39,38 @@ module Segue
       "ametadata=mode=print:key=lavfi.astats.Overall.RMS_level:file=-"
     ].join(",")
 
+    # The same decode, split: one side thinned out for the level curve, the
+    # other left at full quality for EBU R128 loudness, which weights the high
+    # end the thinned side has thrown away. ebur128 prints its summary to
+    # stderr when it finishes. Sample peak rather than true peak: true peak
+    # oversamples, which made the whole listen about four times slower.
+    GRAPH = "[0:a]asplit[curve][r128];[curve]#{FILTER}[levels];[r128]ebur128=peak=sample[loudness]".freeze
+
+    # Quieter than this is ebur128 finding nothing to measure - silence.
+    LOUDNESS_FLOOR = -70.0
+
     # [seconds, decibels] for every window, silence as -infinity.
     def levels(location)
-      output = IO.popen(["ffmpeg", "-v", "error", "-nostdin", "-i", location, "-af", FILTER, "-f", "null", "-"],
-                        err: File::NULL, &:read)
-      parse(output)
+      listen(location)[:levels]
+    end
+
+    # The level curve, and the integrated loudness (LUFS) and sample peak
+    # (dBFS) of the whole track - loudness is nil when there was nothing to
+    # measure.
+    def listen(location)
+      command = ["ffmpeg", "-nostdin", "-hide_banner", "-nostats", "-i", location, "-filter_complex", GRAPH,
+                 "-map", "[levels]", "-f", "null", "-", "-map", "[loudness]", "-f", "null", "-"]
+      out, err, = Open3.capture3(*command)
+      { levels: parse(out), loudness: loudness(err) }
+    end
+
+    def loudness(summary)
+      summary = summary[/Summary:.*/m] or return
+      lufs = summary[/^\s*I:\s*(-?[\d.]+) LUFS/, 1]&.to_f
+      peak = summary[/^\s*Peak:\s*(-?[\d.]+) dBFS/, 1]&.to_f
+      return unless lufs && peak && lufs > LOUDNESS_FLOOR
+
+      { lufs: lufs, peak: peak }
     end
 
     def parse(output)
