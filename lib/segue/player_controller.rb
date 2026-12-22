@@ -71,8 +71,12 @@ module Segue
       now + [@cues.handover(overlap) - @player.position, 0].max
     end
 
+    # Whatever was playing, or lined up to follow it, has been taken off the
+    # queue and not finished, so it goes back to the front to play first next
+    # time - shutting down shouldn't lose a track.
     def cleanup
       @analysis&.stop
+      Segue::Queue.requeue([@track, @following].compact)
       @notifiers.track_suspended
       @player.fadeout
       @player.cleanup

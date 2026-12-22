@@ -404,6 +404,41 @@ RSpec.describe Segue::PlayerController, :sandboxed do
     expect(controller.state).to include(status: "Now Waiting", track: nil)
   end
 
+  describe "shutting down" do
+    def queued_titles
+      Segue::Queue.entries.map { |entry| YAML.load_file(entry)[:title] }
+    end
+
+    it "puts the playing track back at the front of the queue" do
+      enqueue("one")
+      enqueue("two")
+      controller.next
+      controller.cleanup
+
+      expect(queued_titles).to eq(%w[one two])
+    end
+
+    it "puts back a track already lined up to follow, behind the playing one" do
+      library.set_cue("one.mp3", :segue, 200)
+      enqueue("one")
+      enqueue("two")
+      enqueue("three")
+      controller.next
+      player.position = 198.5
+      controller.next
+      controller.cleanup
+
+      expect(queued_titles).to eq(%w[one two three])
+    end
+
+    it "puts nothing back when nothing was playing" do
+      enqueue("one")
+      controller.cleanup
+
+      expect(queued_titles).to eq(%w[one])
+    end
+  end
+
   describe "a track queued from a file" do
     let(:files) { Segue::FileAnalysis.new }
 

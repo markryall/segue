@@ -42,6 +42,9 @@ connects to it. Leaving the screen with 'q' leaves the music playing - run `segu
 terminal, to pick it back up - and 'Q' (or `segue shutdown`) stops the daemon too. Several screens can be
 connected at once, and closing the terminal or a crash in the screen doesn't stop the music.
 
+Shutting down fades the music out and puts the track that was playing back at the front of the queue (along with
+one already lined up to cut in after it), so it plays first, from the top, next time.
+
 The daemon listens on a socket in `SEGUE_HOME` and writes anything it has to say to `player.log` beside it.
 `segue daemon` runs it in the foreground instead, which is handy for watching what it does.
 

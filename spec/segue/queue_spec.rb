@@ -21,6 +21,25 @@ RSpec.describe Segue::Queue, :sandboxed do
     expect(titles).to eq(Array.new(20) { |index| "track-#{index}" })
   end
 
+  it "puts tracks back ahead of everything queued, in the order given" do
+    enqueue("three")
+    described_class.requeue([{ title: "one", path: __FILE__ }, { title: "two", path: __FILE__ }])
+
+    expect(titles).to eq(%w[one two three])
+  end
+
+  it "leaves behind when the cut-short play started, so the queue can still be read" do
+    described_class.requeue([{ title: "one", path: __FILE__, start_time: Time.now }])
+
+    expect(titles).to eq(%w[one])
+  end
+
+  it "puts tracks back into an empty queue" do
+    described_class.requeue([{ title: "one", path: __FILE__ }])
+
+    expect(titles).to eq(%w[one])
+  end
+
   it "reports the number of queued tracks" do
     2.times { |index| enqueue("track-#{index}") }
 
