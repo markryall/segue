@@ -170,11 +170,19 @@ up there are taken at their word.
 It listens to half a minute from the middle of each track, so it needs the drive attached. It can be stopped and run
 again to carry on.
 
+### Mirroring the collection
+
+`segue sync b2:my-music` makes a bucket match the collection with rclone, and remembers where for next time. That
+includes deleting what is no longer on the drive, so it lists what would go and asks first.
+
+It won't run at all when the drive isn't connected: the directory has to be there, and so do most of the tracks in the
+index. After clearing out a lot at once, run `segue scan` first so the index knows.
+
 ### Publishing the library
 
 `segue publish` puts a copy of the index and the covers in a hidden `.segue` directory in the collection, where
 [segue on a phone](https://github.com/markryall/segue-ios) looks for them. Mirroring the drive to a bucket with
-`rclone sync` takes them along with the music.
+`segue sync` takes them along with the music.
 
 `segue publish b2:my-music` uploads them straight away as well, and remembers where for next time (`segue publish off`
 forgets). It only ever changes `.segue` in the bucket. Sync the music first, so the phone isn't told about tracks that

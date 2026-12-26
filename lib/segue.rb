@@ -33,6 +33,7 @@ require_relative "segue/queue"
 require_relative "segue/scanner"
 require_relative "segue/source"
 require_relative "segue/screen"
+require_relative "segue/syncer"
 require_relative "segue/notifiers"
 require_relative "segue/scrobbler"
 

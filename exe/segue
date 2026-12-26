@@ -71,6 +71,8 @@ when "stop"
   Segue.stop
 when "swap"
   Segue.swap(ARGV)
+when "sync"
+  Segue::Syncer.command(ARGV.shift)
 when "version"
   puts Segue::VERSION
 else
@@ -106,5 +108,6 @@ else
   puts "  skip: skip the current track"
   puts "  stop: stop the player (resume with play)"
   puts "  swap a b: swap tracks in queue at index positions a and b"
+  puts "  sync [remote]: make a bucket match the collection with rclone, asking before deleting anything"
   puts "  version: print the segue version"
 end
