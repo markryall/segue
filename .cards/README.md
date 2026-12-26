@@ -8,19 +8,19 @@
 - [Scheduled events and automation](scheduled-events-and-automation.toml) — priority: low · tags: `automation`, `timing` · 🔒 blocked by: Show clock and backtiming
 - [As-run log](as-run-log.toml) — priority: low · tags: `reporting`
 
-## In Progress (3)
+## In Progress (2)
 
 - [Playlist view](playlist-view.toml) — owner: claudia · priority: high · tags: `playlist`, `tui`
 - [Cue points](cue-points.toml) — owner: claudia · priority: high · tags: `timing`
-- [Audio quality](audio-quality.toml) — owner: claudia · priority: medium · tags: `audio`, `library`
 
-## Done (5)
+## Done (6)
 
 - [Cart wall](cart-wall.toml) — owner: claudia · priority: medium · tags: `carts`, `tui`
 - [Talk-over ducking](talk-over-ducking.toml) — owner: claudia · priority: medium · tags: `audio`
 - [Loudness normalisation](loudness-normalisation.toml) — priority: medium · tags: `audio`, `library`
 - [Player daemon](player-daemon.toml) — priority: high · tags: `daemon`, `tui`
 - [Album covers](album-covers.toml) — owner: claudia · priority: medium · tags: `library`
+- [Audio quality](audio-quality.toml) — owner: claudia · priority: medium · tags: `audio`, `library`
 
 ## Blocked (0)
 

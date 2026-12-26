@@ -137,4 +137,14 @@ RSpec.describe Segue::Scanner, :sandboxed do
   it "refuses a root that is not a directory" do
     expect { scanner.scan(write("aphex/xtal.flac")) }.to raise_error(ArgumentError)
   end
+
+  it "scans the same place again when not told where" do
+    scanner.scan(root)
+
+    expect { scanner.scan }.not_to(change(library, :root))
+  end
+
+  it "says what to do when it has never been told where" do
+    expect { scanner.scan }.to raise_error(ArgumentError, /say what to scan/)
+  end
 end

@@ -1,5 +1,5 @@
 name = "Audio quality"
-status = "inprogress"
+status = "done"
 owner = "claudia"
 description = """
 Know how good each track really sounds, so a radio show can avoid the poor ones.
@@ -11,7 +11,7 @@ Know how good each track really sounds, so a radio show can avoid the poor ones.
 - Limits: music with little treble has no cliff to find, and a mono file at 128k keeps its treble, rightly
 - Not done: measuring files queued from disk, and warning about or skipping poor tracks in the queue"""
 created_at = "2026-12-26T05:10:32.517564Z"
-updated_at = "2026-12-26T05:10:32.517564Z"
+updated_at = "2026-12-26T06:47:19.439492Z"
 tags = [
     "audio",
     "library",

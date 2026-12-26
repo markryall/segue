@@ -6,6 +6,7 @@
 - `segue quality` measures how good each track really sounds, seeing through low bitrate files that were encoded again
   at a higher one, and `segue search` shows it
 - `segue publish` puts the library and covers beside the music, and in a bucket, for the phone to fetch
+- `segue scan` on its own scans the same directory as last time
 - `segue sync` mirrors the collection to a bucket, but not when the drive is missing, and asks before deleting
 - Commands using the library at the same time wait for each other rather than failing
 

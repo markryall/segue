@@ -20,7 +20,11 @@ module Segue
       @out = out
     end
 
-    def scan(root)
+    # Where was scanned last time, unless told otherwise.
+    def scan(root = nil)
+      root ||= @library.root
+      raise ArgumentError, "say what to scan: segue scan /Volumes/music" unless root
+
       root = File.expand_path(root)
       raise ArgumentError, "#{root} is not a directory" unless File.directory?(root)
 

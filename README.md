@@ -75,7 +75,8 @@ files whose size or modification time has changed, so a rescan of an unchanged c
 
 Tracks are keyed by their path relative to the directory that was scanned, rather than by their absolute path
 - which is also how an object store holds them, so the index stays meaningful when the files themselves are
-somewhere other than the drive they were scanned from.
+somewhere other than the drive they were scanned from. The directory is remembered, so `segue scan` on its own does
+the same one again.
 
 An interrupted scan costs nothing: the index is updated in place as the walk proceeds, and tracks whose files
 have gone away are only dropped once a scan has finished walking.

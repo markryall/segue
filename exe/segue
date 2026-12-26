@@ -101,7 +101,7 @@ else
   puts "  queue paths: queue folders or files containing music tracks"
   puts "  remote url/off: play library tracks from a url instead of from local files"
   puts "  remove a: remove track from queue at index position a"
-  puts "  scan path: index the tags of every track under a directory"
+  puts "  scan [path]: index the tags of every track under a directory"
   puts "  search words: find indexed tracks by artist, album or title"
   puts "  scrobble on/off: send track information to last.fm (requires an api key)"
   puts "  shutdown: stop the player running in the background"
