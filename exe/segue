@@ -51,6 +51,8 @@ when "remote"
   Segue.remote(ARGV.shift)
 when "remove"
   Segue.remove(ARGV.shift)
+when "publish"
+  Segue::Publisher.command(ARGV.shift)
 when "quality"
   Segue::QualityCommand.call(ARGV)
 when "queue"
@@ -92,6 +94,7 @@ else
   puts "  pause: pause current track (resume with play)"
   puts "  play: resume after pause/stop"
   puts "  player: show the player, starting it in the background if it isn't running"
+  puts "  publish [remote/off]: put the library beside the music for the phone, and upload it with rclone"
   puts "  quality [ids]: measure how good library tracks really sound (all not yet done, or the ids given)"
   puts "  queue paths: queue folders or files containing music tracks"
   puts "  remote url/off: play library tracks from a url instead of from local files"

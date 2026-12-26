@@ -170,6 +170,16 @@ up there are taken at their word.
 It listens to half a minute from the middle of each track, so it needs the drive attached. It can be stopped and run
 again to carry on.
 
+### Publishing the library
+
+`segue publish` puts a copy of the index and the covers in a hidden `.segue` directory in the collection, where
+[segue on a phone](https://github.com/markryall/segue-ios) looks for them. Mirroring the drive to a bucket with
+`rclone sync` takes them along with the music.
+
+`segue publish b2:my-music` uploads them straight away as well, and remembers where for next time (`segue publish off`
+forgets). It only ever changes `.segue` in the bucket. Sync the music first, so the phone isn't told about tracks that
+haven't arrived.
+
 ### Covers
 
 `segue covers` collects a small cover for every album in the index into `~/.segue/covers.db`, from the art embedded in

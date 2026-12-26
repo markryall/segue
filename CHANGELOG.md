@@ -5,6 +5,7 @@
 - `segue covers` collects a small cover for every album in the library
 - `segue quality` measures how good each track really sounds, seeing through low bitrate files that were encoded again
   at a higher one, and `segue search` shows it
+- `segue publish` puts the library and covers beside the music, and in a bucket, for the phone to fetch
 - Commands using the library at the same time wait for each other rather than failing
 
 ## 0.2.0 - 2026-12-22
