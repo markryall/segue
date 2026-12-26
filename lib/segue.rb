@@ -26,6 +26,8 @@ require_relative "segue/playlist"
 require_relative "segue/library"
 require_relative "segue/loudness"
 require_relative "segue/preferences"
+require_relative "segue/quality"
+require_relative "segue/quality_command"
 require_relative "segue/queue"
 require_relative "segue/scanner"
 require_relative "segue/source"
@@ -171,8 +173,13 @@ module Segue
 
   def self.search(terms)
     limit = Segue::Library::LIMIT
-    tracks = Segue::Library.new.search(terms.join(" "))
-    tracks.take(limit).each { |track| puts list_line(track, Segue::Ids.label(track[:id]), nil) }
+    library = Segue::Library.new
+    tracks = library.search(terms.join(" "))
+    quality = library.quality(tracks.map { |track| track[:key] })
+    tracks.take(limit).each do |track|
+      line = list_line(track, Segue::Ids.label(track[:id]), nil)
+      puts [line, Segue::Quality.coloured(quality[track[:key]])].compact.join(" ")
+    end
     puts "more than #{limit} matches - add a word to narrow it down" if tracks.length > limit
   end
 

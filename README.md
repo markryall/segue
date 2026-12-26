@@ -157,6 +157,19 @@ Marks are kept in the index against the track rather than in the queue, so a res
 set while a track is waiting in the queue still counts when it plays. The playlist's start times and lengths
 come from them too. Tracks queued from a path rather than from the index have no marks.
 
+### Audio quality
+
+`segue quality` measures how good each track in the index really sounds, and `segue search` then shows it at the end
+of each line: `lossless`, or the bitrate it sounds like, in red below 160k and yellow below 192k.
+
+That isn't always the bitrate a file claims. An mp3 encoder cuts off the highest frequencies, lower for a lower
+bitrate, and encoding the result again at 320k can't bring them back - so a sharp edge in the spectrum gives away
+what a file used to be. It can miss one in music with little treble to cut, and old recordings that fade out gently
+up there are taken at their word.
+
+It listens to half a minute from the middle of each track, so it needs the drive attached. It can be stopped and run
+again to carry on.
+
 ### Covers
 
 `segue covers` collects a small cover for every album in the index into `~/.segue/covers.db`, from the art embedded in

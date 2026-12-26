@@ -1,0 +1,14 @@
+name = "Album covers"
+status = "done"
+owner = "claudia"
+description = """
+A small cover for every album, for anything showing a lot of them that can't read the files - the phone app first.
+
+- Built 2026-12-26. `segue covers` writes one 400px jpeg per album to `~/.segue/covers.db`. An album is a folder plus an album tag, since 173 folders mix several albums
+- Tries the first, middle and last track of an album, then a cover file beside them. Sampled albums had art in every track or in none
+- 1,864 of 4,042 albums have one (46MB, 4 minutes to collect). The rest have no art in the files at all
+- Not done: looking up the missing ones online (MusicBrainz's Cover Art Archive), which would send artist and album names out"""
+created_at = "2026-12-26T05:10:32.508011Z"
+updated_at = "2026-12-26T05:10:32.508011Z"
+tags = ["library"]
+priority = "medium"

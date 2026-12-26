@@ -3,6 +3,7 @@
 require "sqlite3"
 require_relative "cue_store"
 require_relative "paths"
+require_relative "quality_store"
 
 module Segue
   # An index of the tags in a music collection.
@@ -16,6 +17,7 @@ module Segue
   # when the files are somewhere other than the drive they were scanned from.
   class Library
     include Segue::CueStore
+    include Segue::QualityStore
 
     SCHEMA = <<~SQL
       PRAGMA journal_mode = WAL;
@@ -76,8 +78,11 @@ module Segue
     def initialize(path = Segue::Paths.library)
       @db = SQLite3::Database.new(path)
       @db.results_as_hash = true
+      # Two things can be measuring or marking at once, and one has to wait.
+      @db.busy_timeout = 5000
       @db.execute_batch SCHEMA
       @db.execute_batch CUE_SCHEMA
+      @db.execute_batch QUALITY_SCHEMA
     end
 
     def root

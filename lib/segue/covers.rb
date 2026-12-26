@@ -5,6 +5,7 @@ require "sqlite3"
 require_relative "artwork"
 require_relative "library"
 require_relative "paths"
+require_relative "pool"
 
 module Segue
   # One small cover for each album in the library, for anything that shows a
@@ -103,28 +104,17 @@ module Segue
       @db.transaction { gone.each { |row| @db.execute("DELETE FROM covers WHERE folder = ? AND album = ?", row) } }
     end
 
-    # Found on several threads, and handed over on this one, which is the only
-    # one to touch the database.
     def each_found(albums)
-      jobs = Thread::Queue.new(albums).tap(&:close)
-      results = Thread::Queue.new
-      threads = Array.new([WORKERS, albums.length].min) do
-        Thread.new do
-          while (album = jobs.pop)
-            results << [album, find(album)]
-          end
-        end
+      done = 0
+      Segue::Pool.each(albums, workers: WORKERS, work: method(:find)) do |album, image|
+        done += 1
+        @out.puts "#{done}/#{albums.length} albums" if (done % PROGRESS).zero?
+        next @out.puts("#{album.folder}: #{image.message}") if image.is_a?(StandardError)
+
+        yield album, image
       end
-      albums.length.times do |index|
-        yield(*results.pop)
-        @out.puts "#{index + 1}/#{albums.length} albums" if ((index + 1) % PROGRESS).zero?
-      end
-    ensure
-      threads&.each(&:kill)
     end
 
-    # Whatever goes wrong with one album leaves it with no cover, rather than
-    # the run waiting forever on a thread that has died.
     def find(album)
       album.samples.each do |path|
         image = self.class.extract(path) if File.file?(path)
@@ -132,9 +122,6 @@ module Segue
       end
       beside = Segue::Artwork.sibling(album.samples.first)
       beside && self.class.extract(beside)
-    rescue StandardError => e
-      @out.puts "#{album.folder}: #{e.message}"
-      nil
     end
 
     def record(album, image)

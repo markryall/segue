@@ -30,7 +30,7 @@ Metrics/ClassLength:
   Max: 140
 
 Metrics/ModuleLength:
-  Max: 130
+  Max: 135
 
 # describe blocks are long by nature
 Metrics/BlockLength:

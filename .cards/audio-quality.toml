@@ -1,0 +1,19 @@
+name = "Audio quality"
+status = "inprogress"
+owner = "claudia"
+description = """
+Know how good each track really sounds, so a radio show can avoid the poor ones.
+
+- Built 2026-12-26. `segue quality` measures 30 seconds from the middle of each track and stores codec, claimed bitrate, cliff and kbps (what it sounds like) in a `quality` table. `segue search` shows it, red under 160k and yellow under 192k
+- An encoder's low-pass leaves a cliff in the spectrum that encoding again can't undo. Graded all 16 fakes made for the purpose correctly (128 to 256k encoded again at 320k), and the honest files too. Old recordings fade gently, so aren't mistaken for one
+- The excerpt has to be faded in and out: the click of a cut fills the cliff in
+- About 10 tracks a second
+- Limits: music with little treble has no cliff to find, and a mono file at 128k keeps its treble, rightly
+- Not done: measuring files queued from disk, and warning about or skipping poor tracks in the queue"""
+created_at = "2026-12-26T05:10:32.517564Z"
+updated_at = "2026-12-26T05:10:32.517564Z"
+tags = [
+    "audio",
+    "library",
+]
+priority = "medium"
