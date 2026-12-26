@@ -21,6 +21,8 @@ when "carts"
   Segue.carts
 when "clear"
   Segue.clear
+when "covers"
+  Segue::Covers.command
 when "crossfade"
   Segue.crossfade(ARGV.shift)
 when "loudness"
@@ -75,6 +77,7 @@ else
   puts "  cart [1-0|next|prev]: fire a cart in the current set, move between sets, or list the set"
   puts "  carts: show the whole cart wall on a screen of its own"
   puts "  clear: clear queue"
+  puts "  covers: collect a small cover for every album in the library"
   puts "  duck: dip the music to talk over it, or bring it back up"
   puts "  crossfade on/off: 5 second crossfade when changing tracks"
   puts "  cue id [in|intro|next|outro|out] [time|off]: show or set where a library track starts, hands over and stops"

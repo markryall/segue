@@ -96,6 +96,11 @@ module Segue
       @db.get_first_value "SELECT count(*) FROM tracks"
     end
 
+    # The whole collection, in the order it sits on disk.
+    def tracks
+      @db.execute("SELECT * FROM tracks ORDER BY key").map { |row| track(row) }
+    end
+
     # Size and mtime for everything already indexed, read in one go - the
     # scanner asks about every file it walks, and a query per file would cost
     # more than the walk itself.

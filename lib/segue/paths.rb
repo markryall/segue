@@ -35,6 +35,11 @@ module Segue
       File.join(home, "library.db")
     end
 
+    # A small cover for each album in the library.
+    def covers
+      File.join(home, "covers.db")
+    end
+
     # What background listens found in files queued from disk, which have
     # no place in the library.
     def file_analysis

@@ -157,6 +157,15 @@ Marks are kept in the index against the track rather than in the queue, so a res
 set while a track is waiting in the queue still counts when it plays. The playlist's start times and lengths
 come from them too. Tracks queued from a path rather than from the index have no marks.
 
+### Covers
+
+`segue covers` collects a small cover for every album in the index into `~/.segue/covers.db`, from the art embedded in
+its tracks or a cover kept beside them. An album is the tracks in a folder that share an album tag. The player finds
+its own art as it plays, so this is only for other things that want to show the collection, such as
+[segue on a phone](https://github.com/markryall/segue-ios).
+
+It needs the drive attached. Run again, it only looks at albums that have changed or have no cover yet.
+
 ### Carts
 
 A cart is a short sound fired with a single key over whatever is playing - a station id, a sting, a jingle, a
